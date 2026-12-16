@@ -42,6 +42,7 @@ def ships(row, source_row, unreviewed):
 
 def build_set(texts, source, unreviewed):
     keyed, defs, lists, case, genders = {}, [], [], {}, {}
+    list_parts = {}  # list key -> {part number: items}, for lists split by extract.split_long_lists
     for key in sorted(texts):
         if key.endswith('=forms'):
             continue
@@ -54,7 +55,13 @@ def build_set(texts, source, unreviewed):
             continue
         def_type, path = parts[2], parts[3]
         if src.get('kind') == 'list':
-            lists.append((def_type, path, [item for item in row['uk'].split('\n') if item.strip()]))
+            items = [item for item in row['uk'].split('\n') if item.strip()]
+            if '#' in path:
+                base, n = path.rsplit('#', 1)
+                parts_of = list_parts.setdefault((parts[0], def_type, base), {})
+                parts_of[int(n)] = items
+            else:
+                lists.append((def_type, path, items))
             continue
         if src.get('kind') == 'label':
             forms_row = texts.get(key + '=forms')
@@ -70,6 +77,11 @@ def build_set(texts, source, unreviewed):
             if label not in genders[GENDER_FILES[gender]]:
                 genders[GENDER_FILES[gender]].append(label)
         defs.append((def_type, path, row['uk']))
+    for (set_id, def_type, base), got in sorted(list_parts.items()):
+        prefix = '%s|def|%s|%s#' % (set_id, def_type, base)
+        expected = sum(1 for k in source if k.startswith(prefix))
+        if expected and len(got) == expected:
+            lists.append((def_type, base, [item for n in sorted(got) for item in got[n]]))
     return Built(keyed, defs, lists, case, genders)
 
 

@@ -181,6 +181,24 @@ class ExtractTest(unittest.TestCase):
         self.assertEqual(extract.resolve_def_path(
             defs, 'ThingDef', 'Tank.comps.HediffComp_GetsPermanent.permanentLabel'), 'scar')
 
+    def test_long_list_split_into_parts(self):
+        rows = {'core|def|RulePackDef|R.rulePack.rulesStrings': {
+            'src': 'x', 'en': '\n'.join('r%d->%s' % (i, 'word ' * 40) for i in range(30)),
+            'en_from': 'source', 'kind': 'list', 'context': 'RulePackDef'}}
+        parts = extract.split_long_lists(rows, limit=1000)
+        keys = sorted(parts)
+        self.assertGreater(len(keys), 1)
+        self.assertTrue(all(k.startswith('core|def|RulePackDef|R.rulePack.rulesStrings#') for k in keys))
+        self.assertTrue(all(len(parts[k]['en']) <= 1000 for k in keys))
+        joined = '\n'.join(parts[k]['en'] for k in sorted(keys, key=lambda k: int(k.rsplit('#', 1)[1])))
+        self.assertEqual(joined, rows['core|def|RulePackDef|R.rulePack.rulesStrings']['en'])
+        self.assertEqual(parts[keys[0]]['src'], extract.rw.fingerprint(parts[keys[0]]['en']))
+
+    def test_short_list_kept_whole(self):
+        rows = {'core|def|X|Y.rulesStrings': {'src': 'x', 'en': 'a->b', 'en_from': 'source',
+                                               'kind': 'list', 'context': 'X'}}
+        self.assertEqual(extract.split_long_lists(rows, limit=1000), rows)
+
     def test_resolve_def_path_index(self):
         defs = extract.load_defs([self.data / 'Core' / 'Defs'])
         self.assertEqual(extract.resolve_def_path(defs, 'ThingDef', 'Beer.tools.0.label'), 'bottle')

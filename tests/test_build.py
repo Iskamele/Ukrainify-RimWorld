@@ -29,7 +29,23 @@ TEXTS = {
 }
 
 
+PARTS_SOURCE = {
+    'core|def|RulePackDef|R.rules#1': {'src': 'p1', 'en': 'a->x', 'kind': 'list'},
+    'core|def|RulePackDef|R.rules#2': {'src': 'p2', 'en': 'b->y', 'kind': 'list'},
+}
+
+
 class BuildTest(unittest.TestCase):
+    def test_list_parts_joined(self):
+        texts = {'core|def|RulePackDef|R.rules#2': {'src': 'p2', 'status': 'approved', 'uk': 'b->ю'},
+                 'core|def|RulePackDef|R.rules#1': {'src': 'p1', 'status': 'approved', 'uk': 'a->ікс'}}
+        built = build.build_set(texts, PARTS_SOURCE, unreviewed=False)
+        self.assertEqual(built.lists, [('RulePackDef', 'R.rules', ['a->ікс', 'b->ю'])])
+
+    def test_list_with_missing_part_not_shipped(self):
+        texts = {'core|def|RulePackDef|R.rules#1': {'src': 'p1', 'status': 'approved', 'uk': 'a->ікс'}}
+        self.assertEqual(build.build_set(texts, PARTS_SOURCE, unreviewed=False).lists, [])
+
     def test_only_approved_by_default(self):
         built = build.build_set(TEXTS, SOURCE, unreviewed=False)
         self.assertIn('A', built.keyed)

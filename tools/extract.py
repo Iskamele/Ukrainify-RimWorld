@@ -254,10 +254,38 @@ def extract_set(set_id, data_dir):
     return rows
 
 
+LIST_PART_LIMIT = 1500
+
+
+def split_long_lists(rows, limit=LIST_PART_LIMIT):
+    """lists longer than limit characters become parts <key>#1, #2, ... split between rules
+
+    A rule list of tens of thousands of characters cannot be translated in one
+    cell, and Prima's index on the source refuses such rows (Postgres B-tree
+    entries stay under ~2.7 KB). The build joins the parts back.
+    """
+    out = {}
+    for key, row in rows.items():
+        if row['kind'] != 'list' or len(row['en']) <= limit:
+            out[key] = row
+            continue
+        parts, current = [], []
+        for line in row['en'].split('\n'):
+            if current and len('\n'.join(current + [line])) > limit:
+                parts.append(current)
+                current = []
+            current.append(line)
+        parts.append(current)
+        for n, lines in enumerate(parts, 1):
+            en = '\n'.join(lines)
+            out['%s#%d' % (key, n)] = dict(row, en=en, src=rw.fingerprint(en))
+    return out
+
+
 def main():
     data_dir = rw.game_data_dir()
     for set_id in rw.SETS:
-        rows = extract_set(set_id, data_dir)
+        rows = split_long_lists(extract_set(set_id, data_dir))
         rw.write_tsv(rw.LOCAL / 'source' / ('%s.tsv' % set_id), rows, COLUMNS)
         comment = sum(1 for r in rows.values() if r['en_from'] == 'comment')
         print('%-9s keys %6d  from Defs/Keyed %6d  from comment %5d (%.1f%%)'
