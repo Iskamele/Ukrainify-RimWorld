@@ -50,6 +50,10 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertFalse((self.texts_dir / 'core.tsv').exists())
 
+    def test_batch_src_wins_over_current(self):
+        merge.merge_batch(['core|keyed|A\tА\toldsrc00'], 'approved', self.source_dir, self.texts_dir)
+        self.assertEqual(self.texts()['core|keyed|A']['src'], 'oldsrc00')
+
     def test_comments_and_escapes(self):
         merge.merge_batch(['# note', '', 'core|keyed|A\tрядок\\nдругий'], 'ai', self.source_dir, self.texts_dir)
         self.assertEqual(self.texts()['core|keyed|A']['uk'], 'рядок\nдругий')

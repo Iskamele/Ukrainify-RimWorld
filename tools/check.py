@@ -23,7 +23,11 @@ from collections import Counter
 import rw
 
 GENDERS = ('ч', 'ж', 'с', 'мн')
-SIMPLE = re.compile(r'\{([A-Za-z0-9_]+)\}')
+SIMPLE = re.compile(r'\{([A-Za-z0-9_]+(?::[A-Za-z0-9_]+)?)\}')
+LOOKUP = re.compile(r'\{lookup:\s*(\{[^{}]*\}|[^;{}]*?)\s*;\s*([^;{}]*?)\s*;\s*([^;{}]*?)\s*\}')
+CONDITIONAL = re.compile(r'\{([A-Za-z0-9]+)_([A-Za-z0-9_]+)\s*\?')
+PRONOUNS = ('pronoun', 'possessive', 'objective')
+LOOKUP_TABLES = {'Case': range(0, 6), 'rules': range(1, 12)}
 SYMBOL = re.compile(r'\[([A-Za-z0-9_]+)\]')
 TAG = re.compile(r'</?(?:color|b|i|size)\b[^>]*>')
 KEYWORD = re.compile(r'^\s*([A-Za-z0-9_]+)(?:\([^)]*\))?\s*->', re.M)
@@ -58,12 +62,29 @@ def check_row(en, uk, kind='text'):
     problems = []
     if not uk.strip():
         return ['empty translation']
+    conditionals = CONDITIONAL.findall(uk)
+    gendered = {prefix for prefix, field in conditionals if field == 'gender'}
     for name, pattern in (('placeholders', SIMPLE), ('symbols', SYMBOL)):
         want, got = set(pattern.findall(en)), set(pattern.findall(uk))
+        # a pronoun may be written out through {X_gender ? ... : ...} instead
+        want = {w for w in want if not (w.rsplit('_', 1)[-1] in PRONOUNS and w.split('_', 1)[0] in gendered)}
         if want - got:
             problems.append('%s missing: %s' % (name, ', '.join(sorted(want - got))))
         if got - want:
             problems.append('%s not in English: %s' % (name, ', '.join(sorted(got - want))))
+    prefixes = {t.split('_', 1)[0] for t in SIMPLE.findall(en) + SYMBOL.findall(en) if '_' in t}
+    for prefix, field in conditionals:
+        if field != 'gender':
+            problems.append('unknown condition {%s_%s ?}: only _gender' % (prefix, field))
+        elif prefix not in prefixes:
+            problems.append('{%s_gender ?}: %s is not in the English' % (prefix, prefix))
+    if uk.count('{lookup:') != len(LOOKUP.findall(uk)):
+        problems.append('malformed {lookup: word; table; index}')
+    for _word, table, index in LOOKUP.findall(uk):
+        if table not in LOOKUP_TABLES:
+            problems.append('unknown lookup table "%s" (one of %s)' % (table, ', '.join(LOOKUP_TABLES)))
+        elif not index.isdigit() or int(index) not in LOOKUP_TABLES[table]:
+            problems.append('lookup %s index %s out of range' % (table, index))
     if tags(en) != tags(uk):
         problems.append('markup differs from English')
     if en.count('\\n') != uk.count('\\n'):

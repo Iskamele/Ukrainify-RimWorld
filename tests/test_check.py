@@ -24,6 +24,31 @@ class CheckRowTest(unittest.TestCase):
         self.assertEqual(check.check_row('[PAWN_nameDef] ate',
                                          '[PAWN_nameDef] {PAWN_gender ? поїв : поїла}'), [])
 
+    def test_pronoun_replaced_by_gender_conditional(self):
+        self.assertEqual(check.check_row('{PAWN_nameDef} lost {PAWN_possessive} arm.',
+                                         '{PAWN_nameDef} {PAWN_gender ? втратив : втратила} свою руку.'), [])
+
+    def test_pronoun_dropped_without_replacement(self):
+        self.assertNotEqual(check.check_row('{PAWN_nameDef} lost {PAWN_possessive} arm.',
+                                            '{PAWN_nameDef} втратив руку.'), [])
+
+    def test_lookup_table_name(self):
+        self.assertNotEqual(check.check_row('Drink {0}', 'Випити {lookup: {0}; Сase; 3}'), [])  # Cyrillic С
+        self.assertEqual(check.check_row('Drink {0}', 'Випити {lookup: {0}; rules; 9}'), [])
+
+    def test_lookup_case_index(self):
+        self.assertNotEqual(check.check_row('Drink {0}', 'Випити {lookup: {0}; Case; 9}'), [])
+
+    def test_gender_prefix_must_exist(self):
+        self.assertNotEqual(check.check_row('[PAWN_nameDef] ate',
+                                            '[PAWN_nameDef] {PAWN_gendr ? поїв : поїла}'), [])
+        self.assertNotEqual(check.check_row('[PAWN_nameDef] ate',
+                                            '[PAWN_nameDef] {OTHER_gender ? поїв : поїла}'), [])
+
+    def test_key_placeholder(self):
+        self.assertNotEqual(check.check_row('Press {Key:TogglePause}', 'Натисніть'), [])
+        self.assertEqual(check.check_row('Press {Key:TogglePause}', 'Натисніть {Key:TogglePause}'), [])
+
     def test_list_keywords(self):
         en = 'subject->engineering\nsubject_gerund->building'
         self.assertEqual(check.check_row(en, 'subject->інженерія\nsubject_gerund->будування', 'list'), [])

@@ -19,13 +19,16 @@ namespace Ukrainify
 
         public static readonly string[] GenderNames = { "Male", "Female", "Neuter", "Plural" };
 
+        /// <summary>the two characters \n become a line break, as the game does when it reads language files</summary>
+        public static string Unescape(string text) => text.Replace("\\n", "\n");
+
         public static SetData Load(string dir)
         {
             var data = new SetData();
             var keyed = Path.Combine(dir, "Keyed.xml");
             if (File.Exists(keyed))
                 foreach (var li in XDocument.Load(keyed).Root.Elements("li"))
-                    data.Keyed[(string)li.Attribute("k")] = li.Value;
+                    data.Keyed[(string)li.Attribute("k")] = Unescape(li.Value);
 
             var defs = Path.Combine(dir, "DefInjected.xml");
             if (File.Exists(defs))
@@ -34,9 +37,9 @@ namespace Ukrainify
                     string type = (string)li.Attribute("t"), path = (string)li.Attribute("p");
                     var items = li.Elements("v").ToList();
                     if (items.Count > 0)
-                        data.Lists.Add((type, path, items.Select(v => v.Value).ToList()));
+                        data.Lists.Add((type, path, items.Select(v => Unescape(v.Value)).ToList()));
                     else
-                        data.Defs.Add((type, path, li.Value));
+                        data.Defs.Add((type, path, Unescape(li.Value)));
                 }
 
             var casePath = Path.Combine(dir, "Case.txt");

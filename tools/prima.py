@@ -8,7 +8,9 @@
     python3 tools/prima.py batch <prima-export.csv> > batch.tsv
         Prima's export (its delimiter is the imported file's, "," or ";";
         columns found by header: key, translation|uk|ua, forms|відмінки) ->
-        a batch for merge.py: key<TAB>text, and key=forms<TAB>forms
+        a batch for merge.py: key<TAB>text, and key=forms<TAB>forms, each
+        with <TAB>src when the export kept the src column (the fingerprint of
+        the English the translator saw)
 
 Prima puts one quote before a cell starting with = + - @ so a spreadsheet does
 not read it as a formula; that quote is taken off.
@@ -25,10 +27,10 @@ FORMULA = '=+-@'
 
 def write_upload(source, out):
     writer = csv.writer(out, lineterminator='\n')
-    writer.writerow(['key', 'context', 'source', 'forms'])
+    writer.writerow(['key', 'context', 'source', 'forms', 'src'])
     for key in sorted(source):
         row = source[key]
-        writer.writerow([key, row.get('context', ''), row['en'], ''])
+        writer.writerow([key, row.get('context', ''), row['en'], '', row['src']])
 
 
 def unprotect(cell):
@@ -50,6 +52,7 @@ def portion(f):
     rows = csv.reader(f, delimiter=delimiter)
     header = next(rows, [])
     key, uk, forms = column(header, ('key',)), column(header, TRANSLATION), column(header, FORMS)
+    src = column(header, ('src',))
     if key is None or uk is None:
         raise SystemExit('need a "key" column and a "translation" (or "uk", "UA") one; got %s' % header)
     for row in rows:
@@ -58,10 +61,11 @@ def portion(f):
         if not k:
             continue
         text, spec = unprotect(cell(uk)), unprotect(cell(forms)).strip()
+        stamp = '\t' + cell(src).strip() if cell(src).strip() else ''
         if text.strip():
-            yield '%s\t%s' % (k, rw.esc(text))
+            yield '%s\t%s%s' % (k, rw.esc(text), stamp)
         if spec:
-            yield '%s=forms\t%s' % (k, rw.esc(spec))
+            yield '%s=forms\t%s%s' % (k, rw.esc(spec), stamp)
 
 
 def main():

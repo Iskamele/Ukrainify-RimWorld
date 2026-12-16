@@ -16,8 +16,8 @@ class PrimaTest(unittest.TestCase):
         out = io.StringIO()
         prima.write_upload(source, out)
         rows = list(csv.reader(io.StringIO(out.getvalue())))
-        self.assertEqual(rows[0], ['key', 'context', 'source', 'forms'])
-        self.assertEqual(rows[1], ['core|keyed|A', 'Alerts', 'Line one\nline two', ''])
+        self.assertEqual(rows[0], ['key', 'context', 'source', 'forms', 'src'])
+        self.assertEqual(rows[1], ['core|keyed|A', 'Alerts', 'Line one\nline two', '', '1'])
 
     def test_batch_semicolon_and_quote(self):
         data = ('key;uk;Відмінки\r\n'
@@ -31,6 +31,10 @@ class PrimaTest(unittest.TestCase):
             'core|def|ThingDef|Beer.label\tпиво',
             'core|def|ThingDef|Beer.label=forms\tс: пиво; пива; пиву; пиво; пивом; пиві',
         ])
+
+    def test_batch_carries_src(self):
+        data = 'key,source,translation,forms,src\ncore|keyed|a,A,А,,abcd1234\n'
+        self.assertEqual(list(prima.portion(io.StringIO(data))), ['core|keyed|a\tА\tabcd1234'])
 
     def test_batch_needs_columns(self):
         with self.assertRaises(SystemExit):

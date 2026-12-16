@@ -8,8 +8,10 @@ breaks written as \\n (prima.py writes batches from Prima's export):
     core|def|ThingDef|Beer.label<TAB>пиво
     core|def|ThingDef|Beer.label=forms<TAB>с: пиво; пива; пиву; пиво; пивом; пиві
 
-Lines starting with # and empty lines are skipped. Each entry is stamped with
-the fingerprint of the English it was translated from (local/source). A key the
+A third field, when present, is the fingerprint of the English the translator
+saw (Prima carries it in the src column); otherwise the current English's is
+used. A row whose fingerprint differs from the game's is stale and not shipped.
+Lines starting with # and empty lines are skipped. A key the
 game does not have rejects the whole batch. An approved line is never replaced
 by an unapproved one.
 
@@ -31,10 +33,10 @@ def parse(lines):
         if not line.strip() or line.startswith('#'):
             continue
         if '\t' not in line:
-            yield n, None, line
+            yield n, None, line, ''
             continue
-        key, text = line.split('\t', 1)
-        yield n, key.strip(), rw.unesc(text)
+        parts = line.split('\t')
+        yield n, parts[0].strip(), rw.unesc(parts[1]), (parts[2].strip() if len(parts) > 2 else '')
 
 
 def merge_batch(lines, status, source_dir, texts_dir):
@@ -42,7 +44,7 @@ def merge_batch(lines, status, source_dir, texts_dir):
     if status not in STATUSES:
         return ['status must be one of %s' % ', '.join(STATUSES)]
     errors, entries, sources = [], [], {}
-    for n, key, text in parse(lines):
+    for n, key, text, batch_src in parse(lines):
         if key is None:
             errors.append('line %d: no tab between key and text' % n)
             continue
@@ -57,7 +59,7 @@ def merge_batch(lines, status, source_dir, texts_dir):
         if base not in sources[set_id]:
             errors.append('line %d: no such key in the game: %s' % (n, key))
             continue
-        entries.append((set_id, key, sources[set_id][base]['src'], text))
+        entries.append((set_id, key, batch_src or sources[set_id][base]['src'], text))
     if errors:
         return errors
     by_set = {}
