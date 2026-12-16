@@ -1,0 +1,268 @@
+# -*- coding: utf-8 -*-
+"""Extract the keys and English text of Core and every DLC into local/source/.
+
+The key inventory is the official Ukrainian .tar of each package: every Keyed
+and DefInjected key the game knows for Ukrainian. The English comes from the
+game itself: Keyed from Languages/English/Keyed, DefInjected by resolving the
+key's path against the Defs (with ParentName inheritance). Where a path does
+not resolve, the tar's <!-- EN: ... --> comment is used and the row says so
+(en_from=comment). The official Ukrainian text itself is never read.
+
+Output, one file per set: local/source/<set>.tsv with the columns
+key, src, en, en_from, kind, context. kind is keyed, label, text or list
+(a full-list injection such as rulesStrings, items joined by line breaks).
+
+Usage:
+    python3 tools/extract.py
+"""
+import copy
+import re
+import sys
+import tarfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import rw
+
+COLUMNS = ['src', 'en', 'en_from', 'kind', 'context']
+LABEL_FIELDS = {'label', 'labelShort', 'labelPlural', 'labelNoun', 'pawnLabel',
+                'labelMale', 'labelFemale', 'labelFemalePlural', 'labelMalePlural',
+                'customLabel', 'pawnsPlural', 'pawnSingular'}
+HANDLE_FIELDS = ('label', 'customLabel', 'def', 'defName', 'compClass', 'hediff', 'thought', 'skill', 'stat')
+
+
+def parse_xml(data):
+    """an XML tree with comments kept"""
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))
+    parser.feed(data)
+    return parser.close()
+
+
+def items(node):
+    return [c for c in node if c.tag == 'li']
+
+
+def merge(parent, child):
+    """child over a copy of parent, as RimWorld's XML inheritance does for text"""
+    out = copy.deepcopy(parent)
+    out.attrib.pop('Abstract', None)
+    out.attrib.pop('Name', None)
+    out.attrib.update({k: v for k, v in child.attrib.items() if k not in ('Abstract',)})
+    for c in child:
+        if not isinstance(c.tag, str):
+            continue
+        same = out.find(c.tag)
+        if same is None:
+            out.append(copy.deepcopy(c))
+        elif items(c) and c.get('Inherit', '').lower() != 'false':
+            for li in items(c):
+                same.append(copy.deepcopy(li))
+        elif len(c) and len(same) and not items(c):
+            out.remove(same)
+            out.append(merge(same, c))
+        else:
+            out.remove(same)
+            out.append(copy.deepcopy(c))
+    return out
+
+
+def load_defs(dirs):
+    """{(DefType, defName): element} from every Defs folder, inheritance applied"""
+    named, concrete = {}, []
+    for d in dirs:
+        for f in sorted(Path(d).rglob('*.xml')):
+            try:
+                root = ET.parse(f).getroot()
+            except ET.ParseError:
+                continue
+            for el in root:
+                if not isinstance(el.tag, str):
+                    continue
+                if el.get('Name'):
+                    named[el.get('Name')] = el
+                if el.get('Abstract', '').lower() != 'true':
+                    concrete.append(el)
+
+    def resolved(el, depth=0):
+        parent = named.get(el.get('ParentName', ''))
+        if parent is None or depth > 30:
+            return el
+        return merge(resolved(parent, depth + 1), el)
+
+    defs = {}
+    for el in concrete:
+        name = el.findtext('defName')
+        if name:
+            defs[(el.tag, name.strip())] = resolved(el)
+    return defs
+
+
+def normalize(s):
+    """a list item's handle as the game writes it: placeholders dropped, words joined by _"""
+    s = re.sub(r'\{[^}]*\}', ' ', s)
+    return re.sub(r'[^\w]+', '_', s.strip()).strip('_')
+
+
+CLASS_HANDLES = (
+    ('HediffCompProperties_', 'HediffComp_'),
+    ('CompProperties_Ability', 'CompAbilityEffect_'),
+    ('CompProperties_', 'Comp'),
+)
+
+
+def class_handles(cls):
+    """the comp class a CompProperties class stands for, when XML does not name it"""
+    short = cls.split('.')[-1]
+    out = [short]
+    for prefix, comp in CLASS_HANDLES:
+        if short.startswith(prefix):
+            out.append(comp + short[len(prefix):])
+    return out
+
+
+def handles(li):
+    out = []
+    for field in HANDLE_FIELDS:
+        v = li.findtext(field)
+        if v:
+            out.append(normalize(v))
+    cls = li.get('Class')
+    if cls:
+        out.extend(class_handles(cls))
+    if li.text and li.text.strip() and not len(li):
+        out.append(normalize(li.text))
+    return out
+
+
+def step(node, seg):
+    lis = items(node)
+    if lis:
+        if seg.isdigit():
+            i = int(seg)
+            return lis[i] if i < len(lis) else None
+        m = re.fullmatch(r'(.+)-(\d+)', seg)
+        name, nth = (m.group(1), int(m.group(2))) if m else (seg, 0)
+        found = [li for li in lis if name in handles(li)]
+        if m and not found:
+            found = [li for li in lis if seg in handles(li)]
+            nth = 0
+        return found[nth] if nth < len(found) else None
+    return node.find(seg)
+
+
+def text_of(node):
+    lis = items(node)
+    if lis:
+        return '\n'.join((li.text or '').strip() for li in lis)
+    if len(node):
+        return None
+    return (node.text or '').strip()
+
+
+def resolve_def_path(defs, def_type, path):
+    """the English at a DefInjected path, or None"""
+    segs = path.split('.')
+    node = defs.get((def_type, segs[0]))
+    for seg in segs[1:]:
+        if node is None:
+            return None
+        node = step(node, seg)
+    return None if node is None else text_of(node)
+
+
+def comment_english(comment):
+    text = comment.text.strip()
+    if text.startswith('EN:'):
+        text = text[3:].strip()
+    if '<li>' in text:
+        return '\n'.join(m.strip() for m in re.findall(r'<li>(.*?)</li>', text, re.S))
+    return text
+
+
+def entries(root):
+    """(key, english from the comment before it, is_list) for each element"""
+    last_comment = None
+    for el in root:
+        if el.tag is ET.Comment:
+            last_comment = el
+            continue
+        yield el.tag, comment_english(last_comment) if last_comment is not None else None, bool(items(el))
+        last_comment = None
+
+
+def kind_of(path, is_list):
+    if is_list:
+        return 'list'
+    return 'label' if path.split('.')[-1] in LABEL_FIELDS else 'text'
+
+
+def english_keyed(folder):
+    out = {}
+    for f in sorted((folder / 'Languages' / 'English' / 'Keyed').rglob('*.xml')):
+        try:
+            root = ET.parse(f).getroot()
+        except ET.ParseError:
+            continue
+        for el in root:
+            if isinstance(el.tag, str):
+                out[el.tag] = ((el.text or '').strip(), f.stem)
+    return out
+
+
+def ukrainian_tar(folder):
+    for p in (folder / 'Languages').glob('*.tar'):
+        if p.name.startswith(rw.UKRAINIAN_PREFIX):
+            return p
+    return None
+
+
+def extract_set(set_id, data_dir):
+    folder = Path(data_dir) / rw.DLC_FOLDER[set_id]
+    tar_path = ukrainian_tar(folder)
+    if tar_path is None:
+        return {}
+    def_dirs = [Path(data_dir) / 'Core' / 'Defs']
+    if set_id != 'core':
+        def_dirs.append(folder / 'Defs')
+    defs = load_defs([d for d in def_dirs if d.is_dir()])
+    keyed_en = english_keyed(folder)
+    rows = {}
+    with tarfile.open(tar_path) as tar:
+        for member in tar.getmembers():
+            parts = member.name.replace('\\', '/').split('/')
+            if not member.isfile() or not member.name.endswith('.xml') or len(parts) < 2:
+                continue
+            section = parts[0]
+            if section not in ('Keyed', 'DefInjected'):
+                continue
+            root = parse_xml(tar.extractfile(member).read())
+            for key, comment, is_list in entries(root):
+                if section == 'Keyed':
+                    en, context = keyed_en.get(key, (None, Path(parts[-1]).stem))
+                    full, kind = '%s|keyed|%s' % (set_id, key), 'keyed'
+                else:
+                    def_type = parts[1]
+                    en, context = resolve_def_path(defs, def_type, key), def_type
+                    full, kind = '%s|def|%s|%s' % (set_id, def_type, key), kind_of(key, is_list)
+                en_from = 'source'
+                if en is None or en == '':
+                    en, en_from = comment, 'comment'
+                if en is None:
+                    continue
+                rows[full] = {'src': rw.fingerprint(en), 'en': en, 'en_from': en_from,
+                              'kind': kind, 'context': context}
+    return rows
+
+
+def main():
+    data_dir = rw.game_data_dir()
+    for set_id in rw.SETS:
+        rows = extract_set(set_id, data_dir)
+        rw.write_tsv(rw.LOCAL / 'source' / ('%s.tsv' % set_id), rows, COLUMNS)
+        comment = sum(1 for r in rows.values() if r['en_from'] == 'comment')
+        print('%-9s keys %6d  from Defs/Keyed %6d  from comment %5d (%.1f%%)'
+              % (set_id, len(rows), len(rows) - comment, comment, 100.0 * comment / max(len(rows), 1)))
+
+
+if __name__ == '__main__':
+    sys.exit(main())

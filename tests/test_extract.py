@@ -1,0 +1,191 @@
+import sys
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+import extract  # noqa: E402
+
+DEFS = '''<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef Name="DrinkBase" Abstract="True">
+    <description>A generic drink.</description>
+  </ThingDef>
+  <ThingDef ParentName="DrinkBase">
+    <defName>Beer</defName>
+    <label>beer</label>
+    <tools>
+      <li><label>bottle</label></li>
+    </tools>
+    <ingestible><ingestCommandString>Drink {0}</ingestCommandString></ingestible>
+  </ThingDef>
+  <ThoughtDef>
+    <defName>Banished</defName>
+    <stages><li><label>bonded animal {0} banished</label></li></stages>
+  </ThoughtDef>
+  <ThingDef>
+    <defName>Tank</defName>
+    <comps>
+      <li Class="CompProperties_MechGestatorTank"><triggeredMessage>Emerged.</triggeredMessage></li>
+      <li Class="HediffCompProperties_GetsPermanent"><permanentLabel>scar</permanentLabel></li>
+    </comps>
+  </ThingDef>
+  <ResearchProjectDef>
+    <defName>ShipBasics</defName>
+    <generalRules>
+      <rulesStrings>
+        <li>subject->starship structural engineering</li>
+        <li>subject_gerund->constructing starship structures</li>
+      </rulesStrings>
+    </generalRules>
+  </ResearchProjectDef>
+</Defs>
+'''
+
+KEYED_EN = '''<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <ClickToJumpToProblem>Click to jump to problem</ClickToJumpToProblem>
+</LanguageData>
+'''
+
+UK_KEYED = '''<?xml version="1.0" encoding="UTF-8"?>
+<LanguageData>
+  <!-- EN: Click to jump to problem -->
+  <ClickToJumpToProblem>Клацніть</ClickToJumpToProblem>
+</LanguageData>
+'''
+
+UK_THINGS = '''<?xml version="1.0" encoding="UTF-8"?>
+<LanguageData>
+  <!-- EN: beer -->
+  <Beer.label>пиво</Beer.label>
+  <!-- EN: A generic drink. -->
+  <Beer.description>Напій.</Beer.description>
+  <!-- EN: bottle -->
+  <Beer.tools.bottle.label>пляшка</Beer.tools.bottle.label>
+  <!-- EN: Drink {0} -->
+  <Beer.ingestible.ingestCommandString>Випити {0}</Beer.ingestible.ingestCommandString>
+  <!-- EN: a gone thing -->
+  <Gone.label>щось</Gone.label>
+</LanguageData>
+'''
+
+UK_RESEARCH = '''<?xml version="1.0" encoding="UTF-8"?>
+<LanguageData>
+  <!-- EN:
+    <li>subject->starship structural engineering</li>
+    <li>subject_gerund->constructing starship structures</li>
+  -->
+  <ShipBasics.generalRules.rulesStrings>
+    <li>subject->конструкції</li>
+    <li>subject_gerund->будування</li>
+  </ShipBasics.generalRules.rulesStrings>
+</LanguageData>
+'''
+
+ROYALTY_KEYED_EN = '''<?xml version="1.0" encoding="utf-8"?>
+<LanguageData><RoyalTitle>Royal title</RoyalTitle></LanguageData>
+'''
+
+
+def add(tar, name, text):
+    import io
+    data = text.encode('utf-8')
+    info = tarfile.TarInfo(name)
+    info.size = len(data)
+    tar.addfile(info, io.BytesIO(data))
+
+
+def make_game(root: Path) -> Path:
+    data = root / 'Data'
+    core = data / 'Core'
+    (core / 'Defs').mkdir(parents=True)
+    (core / 'Defs' / 'Things.xml').write_text(DEFS, encoding='utf-8')
+    (core / 'Languages' / 'English' / 'Keyed').mkdir(parents=True)
+    (core / 'Languages' / 'English' / 'Keyed' / 'Alerts.xml').write_text(KEYED_EN, encoding='utf-8')
+    with tarfile.open(core / 'Languages' / 'Ukrainian (Українська).tar', 'w') as tar:
+        add(tar, 'Keyed/Alerts.xml', UK_KEYED)
+        add(tar, 'DefInjected/ThingDef/Drinks.xml', UK_THINGS)
+        add(tar, 'DefInjected/ResearchProjectDef/Ship.xml', UK_RESEARCH)
+    royalty = data / 'Royalty'
+    (royalty / 'Languages' / 'English' / 'Keyed').mkdir(parents=True)
+    (royalty / 'Languages' / 'English' / 'Keyed' / 'Titles.xml').write_text(ROYALTY_KEYED_EN, encoding='utf-8')
+    with tarfile.open(royalty / 'Languages' / 'Ukrainian (Українська).tar', 'w') as tar:
+        add(tar, 'Keyed/Titles.xml', UK_KEYED.replace('ClickToJumpToProblem', 'RoyalTitle'))
+    return data
+
+
+class ExtractTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.data = make_game(Path(cls.tmp.name))
+        cls.core = extract.extract_set('core', cls.data)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_keyed_english(self):
+        row = self.core['core|keyed|ClickToJumpToProblem']
+        self.assertEqual(row['en'], 'Click to jump to problem')
+        self.assertEqual(row['kind'], 'keyed')
+        self.assertEqual(row['en_from'], 'source')
+        self.assertEqual(row['context'], 'Alerts')
+
+    def test_def_label(self):
+        row = self.core['core|def|ThingDef|Beer.label']
+        self.assertEqual(row['en'], 'beer')
+        self.assertEqual(row['kind'], 'label')
+        self.assertEqual(row['context'], 'ThingDef')
+
+    def test_inherited_description(self):
+        row = self.core['core|def|ThingDef|Beer.description']
+        self.assertEqual(row['en'], 'A generic drink.')
+        self.assertEqual(row['en_from'], 'source')
+        self.assertEqual(row['kind'], 'text')
+
+    def test_list_handle_path(self):
+        self.assertEqual(self.core['core|def|ThingDef|Beer.tools.bottle.label']['en'], 'bottle')
+
+    def test_full_list(self):
+        row = self.core['core|def|ResearchProjectDef|ShipBasics.generalRules.rulesStrings']
+        self.assertEqual(row['en'], 'subject->starship structural engineering\n'
+                                    'subject_gerund->constructing starship structures')
+        self.assertEqual(row['kind'], 'list')
+
+    def test_unresolved_uses_comment(self):
+        row = self.core['core|def|ThingDef|Gone.label']
+        self.assertEqual(row['en'], 'a gone thing')
+        self.assertEqual(row['en_from'], 'comment')
+
+    def test_src_is_fingerprint_of_english(self):
+        row = self.core['core|def|ThingDef|Beer.label']
+        self.assertEqual(row['src'], extract.rw.fingerprint('beer'))
+
+    def test_dlc_set_separate(self):
+        royalty = extract.extract_set('royalty', self.data)
+        self.assertEqual(list(royalty), ['royalty|keyed|RoyalTitle'])
+        self.assertNotIn('royalty|keyed|RoyalTitle', self.core)
+
+    def test_handle_ignores_placeholders(self):
+        defs = extract.load_defs([self.data / 'Core' / 'Defs'])
+        self.assertEqual(extract.resolve_def_path(
+            defs, 'ThoughtDef', 'Banished.stages.bonded_animal_banished.label'), 'bonded animal {0} banished')
+
+    def test_comp_handle_from_properties_class(self):
+        defs = extract.load_defs([self.data / 'Core' / 'Defs'])
+        self.assertEqual(extract.resolve_def_path(
+            defs, 'ThingDef', 'Tank.comps.CompMechGestatorTank.triggeredMessage'), 'Emerged.')
+        self.assertEqual(extract.resolve_def_path(
+            defs, 'ThingDef', 'Tank.comps.HediffComp_GetsPermanent.permanentLabel'), 'scar')
+
+    def test_resolve_def_path_index(self):
+        defs = extract.load_defs([self.data / 'Core' / 'Defs'])
+        self.assertEqual(extract.resolve_def_path(defs, 'ThingDef', 'Beer.tools.0.label'), 'bottle')
+        self.assertIsNone(extract.resolve_def_path(defs, 'ThingDef', 'Beer.nothing'))
+
+
+if __name__ == '__main__':
+    unittest.main()
