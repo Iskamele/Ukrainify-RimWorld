@@ -1,0 +1,10 @@
+build/
+local/
+translation
+bin/
+obj/
+.superpowers/
+docs/superpowers/
+.DS_Store
+.idea/
+__pycache__/
