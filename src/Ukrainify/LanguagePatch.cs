@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using HarmonyLib;
+using Verse;
+
+namespace Ukrainify
+{
+    /// <summary>
+    /// Writes the enabled sets over the loaded Ukrainian language. Text (Keyed, DefInjected)
+    /// goes in right after the game reads the language files; gender and case go in after
+    /// the game has injected its own data. See docs/prototype.md.
+    /// </summary>
+    public static class LanguagePatch
+    {
+        static readonly List<SetData> applied = new List<SetData>();
+
+        [HarmonyPatch(typeof(LoadedLanguage), nameof(LoadedLanguage.LoadData))]
+        public static class LoadDataPatch
+        {
+            public static void Postfix(LoadedLanguage __instance)
+            {
+                if (!__instance.folderName.StartsWith(SetSelector.UkrainianPrefix, StringComparison.Ordinal)) return;
+                try
+                {
+                    applied.Clear();
+                    foreach (var id in UkrainifyMod.SelectedSets(__instance.folderName))
+                    {
+                        var data = SetData.Load(UkrainifyMod.SetDir(id));
+                        ApplyText(__instance, data);
+                        applied.Add(data);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Log.Error("[Ukrainify] could not apply the translation: " + e);
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(LoadedLanguage), nameof(LoadedLanguage.InjectIntoData_AfterImpliedDefs))]
+        public static class WordInfoPatch
+        {
+            public static void Postfix(LoadedLanguage __instance)
+            {
+                if (!__instance.folderName.StartsWith(SetSelector.UkrainianPrefix, StringComparison.Ordinal)) return;
+                try
+                {
+                    foreach (var data in applied) ApplyWordInfo(__instance, data);
+                }
+                catch (Exception e)
+                {
+                    Log.Error("[Ukrainify] could not apply gender and case: " + e);
+                }
+            }
+        }
+
+        static void ApplyText(LoadedLanguage lang, SetData data)
+        {
+            foreach (var pair in data.Keyed)
+            {
+                if (lang.keyedReplacements.TryGetValue(pair.Key, out var existing))
+                {
+                    existing.value = pair.Value;
+                    existing.isPlaceholder = false;
+                }
+                else
+                {
+                    lang.keyedReplacements[pair.Key] = new LoadedLanguage.KeyedReplacement
+                    {
+                        key = pair.Key, value = pair.Value, fileSource = "Ukrainify", fileSourceFullPath = "Ukrainify"
+                    };
+                }
+            }
+            foreach (var (type, path, text) in data.Defs)
+            {
+                var injection = Injection(lang, type, path);
+                if (injection == null) continue;
+                injection.injection = text;
+                injection.fullListInjection = null;
+                injection.isPlaceholder = false;
+            }
+            foreach (var (type, path, items) in data.Lists)
+            {
+                var injection = Injection(lang, type, path);
+                if (injection == null) continue;
+                injection.injection = null;
+                injection.fullListInjection = items;
+                injection.isPlaceholder = false;
+            }
+        }
+
+        /// <summary>the game's injection at this path, or a new one when the def exists; null otherwise</summary>
+        static DefInjectionPackage.DefInjection Injection(LoadedLanguage lang, string typeName, string path)
+        {
+            var defType = GenTypes.GetTypeInAnyAssembly(typeName, "Verse") ?? GenTypes.GetTypeInAnyAssembly(typeName, "RimWorld");
+            if (defType == null) return null;
+            var package = lang.defInjections.FirstOrDefault(p => p.defType == defType);
+            if (package == null)
+            {
+                package = new DefInjectionPackage(defType);
+                lang.defInjections.Add(package);
+            }
+            if (package.injections.TryGetValue(path, out var existing)) return existing;
+            var defName = path.Split('.')[0];
+            if (GenDefDatabase.GetDefSilentFail(defType, defName, false) == null) return null;
+            var created = new DefInjectionPackage.DefInjection { path = path };
+            package.injections[path] = created;
+            return created;
+        }
+
+        static void ApplyWordInfo(LoadedLanguage lang, SetData data)
+        {
+            var wordInfo = lang.WordInfo;
+            var genders = Traverse.Create(wordInfo).Field("genders").GetValue<Dictionary<string, Gender>>();
+            if (genders != null)
+                foreach (var pair in data.Genders)
+                    genders[pair.Key] = pair.Value == "Male" ? Gender.Male : pair.Value == "Female" ? Gender.Female : Gender.None;
+            var cases = wordInfo.GetLookupTable("Case");
+            foreach (var pair in data.Case)
+                cases[pair.Key] = pair.Value;
+        }
+    }
+}

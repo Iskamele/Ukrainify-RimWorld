@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+
+namespace Ukrainify
+{
+    /// <summary>One set's translation as build.py writes it into Sets/&lt;set&gt;/.</summary>
+    public sealed class SetData
+    {
+        public Dictionary<string, string> Keyed { get; } = new Dictionary<string, string>();
+        public List<(string Type, string Path, string Text)> Defs { get; } = new List<(string, string, string)>();
+        public List<(string Type, string Path, List<string> Items)> Lists { get; } = new List<(string, string, List<string>)>();
+        /// <summary>label (lower case) → six singular case forms, Case.txt order</summary>
+        public Dictionary<string, string[]> Case { get; } = new Dictionary<string, string[]>();
+        /// <summary>label (lower case) → Male, Female, Neuter or Plural</summary>
+        public Dictionary<string, string> Genders { get; } = new Dictionary<string, string>();
+
+        public static readonly string[] GenderNames = { "Male", "Female", "Neuter", "Plural" };
+
+        public static SetData Load(string dir)
+        {
+            var data = new SetData();
+            var keyed = Path.Combine(dir, "Keyed.xml");
+            if (File.Exists(keyed))
+                foreach (var li in XDocument.Load(keyed).Root.Elements("li"))
+                    data.Keyed[(string)li.Attribute("k")] = li.Value;
+
+            var defs = Path.Combine(dir, "DefInjected.xml");
+            if (File.Exists(defs))
+                foreach (var li in XDocument.Load(defs).Root.Elements("li"))
+                {
+                    string type = (string)li.Attribute("t"), path = (string)li.Attribute("p");
+                    var items = li.Elements("v").ToList();
+                    if (items.Count > 0)
+                        data.Lists.Add((type, path, items.Select(v => v.Value).ToList()));
+                    else
+                        data.Defs.Add((type, path, li.Value));
+                }
+
+            var casePath = Path.Combine(dir, "Case.txt");
+            if (File.Exists(casePath))
+                foreach (var line in File.ReadAllLines(casePath))
+                {
+                    var cells = line.Split(';');
+                    if (cells.Length == 7)
+                        data.Case[cells[0].Trim().ToLowerInvariant()] = cells.Skip(1).Select(c => c.Trim()).ToArray();
+                }
+
+            foreach (var gender in GenderNames)
+            {
+                var file = Path.Combine(dir, "Gender", gender + ".txt");
+                if (!File.Exists(file)) continue;
+                foreach (var line in File.ReadAllLines(file))
+                    if (line.Trim().Length > 0)
+                        data.Genders[line.Trim().ToLowerInvariant()] = gender;
+            }
+            return data;
+        }
+    }
+}

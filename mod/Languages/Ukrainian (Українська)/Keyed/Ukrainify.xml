@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <Ukrainify_SettingsCategory>Ukrainify: український переклад</Ukrainify_SettingsCategory>
+  <Ukrainify_Enabled>Увімкнути переклад</Ukrainify_Enabled>
+  <Ukrainify_EnabledTip>Вимкніть, щоб гра показувала офіційний український переклад.</Ukrainify_EnabledTip>
+  <Ukrainify_RestartNote>Зміни застосуються після перезапуску гри.</Ukrainify_RestartNote>
+  <Ukrainify_EnableAll>Увімкнути все</Ukrainify_EnableAll>
+  <Ukrainify_DisableAll>Вимкнути все</Ukrainify_DisableAll>
+  <Ukrainify_Configure>Налаштувати</Ukrainify_Configure>
+  <Ukrainify_CoreMixNote>Якщо вимкнути переклад гри, а доповнення лишити, терміни в іграх змішаються: доповнення перекладені нашим глосарієм.</Ukrainify_CoreMixNote>
+  <Ukrainify_Set_core>Гра (Core)</Ukrainify_Set_core>
+  <Ukrainify_Set_royalty>Royalty</Ukrainify_Set_royalty>
+  <Ukrainify_Set_ideology>Ideology</Ukrainify_Set_ideology>
+  <Ukrainify_Set_biotech>Biotech</Ukrainify_Set_biotech>
+  <Ukrainify_Set_anomaly>Anomaly</Ukrainify_Set_anomaly>
+  <Ukrainify_Set_odyssey>Odyssey</Ukrainify_Set_odyssey>
+  <Ukrainify_FirstLaunchTitle>Ukrainify: новий український переклад</Ukrainify_FirstLaunchTitle>
+  <Ukrainify_FirstLaunchText>Мод замінює офіційний український переклад гри й доповнень власним. Можна ввімкнути все одразу, вимкнути все або вибрати, що перекладати. Змінити вибір можна будь-коли в налаштуваннях мода; зміни застосуються після перезапуску гри.</Ukrainify_FirstLaunchText>
+</LanguageData>

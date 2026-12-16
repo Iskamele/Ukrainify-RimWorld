@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <Ukrainify_SettingsCategory>Ukrainify: Ukrainian translation</Ukrainify_SettingsCategory>
+  <Ukrainify_Enabled>Enable the translation</Ukrainify_Enabled>
+  <Ukrainify_EnabledTip>Turn off to see the official Ukrainian translation.</Ukrainify_EnabledTip>
+  <Ukrainify_RestartNote>Changes apply after the game restarts.</Ukrainify_RestartNote>
+  <Ukrainify_EnableAll>Enable all</Ukrainify_EnableAll>
+  <Ukrainify_DisableAll>Disable all</Ukrainify_DisableAll>
+  <Ukrainify_Configure>Configure</Ukrainify_Configure>
+  <Ukrainify_CoreMixNote>With the game's translation off and expansions on, terms will mix: expansions use our glossary.</Ukrainify_CoreMixNote>
+  <Ukrainify_Set_core>Game (Core)</Ukrainify_Set_core>
+  <Ukrainify_Set_royalty>Royalty</Ukrainify_Set_royalty>
+  <Ukrainify_Set_ideology>Ideology</Ukrainify_Set_ideology>
+  <Ukrainify_Set_biotech>Biotech</Ukrainify_Set_biotech>
+  <Ukrainify_Set_anomaly>Anomaly</Ukrainify_Set_anomaly>
+  <Ukrainify_Set_odyssey>Odyssey</Ukrainify_Set_odyssey>
+  <Ukrainify_FirstLaunchTitle>Ukrainify: a new Ukrainian translation</Ukrainify_FirstLaunchTitle>
+  <Ukrainify_FirstLaunchText>This mod replaces the official Ukrainian translation of the game and its expansions. Enable everything, disable everything, or choose what to translate. You can change it any time in the mod settings; changes apply after the game restarts.</Ukrainify_FirstLaunchText>
+</LanguageData>
