@@ -1,0 +1,78 @@
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+import build  # noqa: E402
+
+SOURCE = {
+    'core|keyed|A': {'src': 'a', 'en': 'A & B', 'kind': 'keyed'},
+    'core|keyed|B': {'src': 'b', 'en': 'B', 'kind': 'keyed'},
+    'core|keyed|Old': {'src': 'new', 'en': 'Changed', 'kind': 'keyed'},
+    'core|def|ThingDef|Beer.label': {'src': 'l', 'en': 'beer', 'kind': 'label'},
+    'core|def|ThingDef|Wine.label': {'src': 'w', 'en': 'wine', 'kind': 'label'},
+    'core|def|ResearchProjectDef|Ship.rules.rulesStrings': {'src': 'r', 'en': 'a->b\nc->d', 'kind': 'list'},
+}
+
+TEXTS = {
+    'core|keyed|A': {'src': 'a', 'status': 'approved', 'uk': 'А & <Б>'},
+    'core|keyed|B': {'src': 'b', 'status': 'ai', 'uk': 'Б'},
+    'core|keyed|Old': {'src': 'old', 'status': 'approved', 'uk': 'Старе'},
+    'core|def|ThingDef|Beer.label': {'src': 'l', 'status': 'approved', 'uk': 'Пиво'},
+    'core|def|ThingDef|Beer.label=forms': {'src': 'l', 'status': 'approved',
+                                           'uk': 'с: пиво; пива; пиву; пиво; пивом; пиві'},
+    'core|def|ThingDef|Wine.label': {'src': 'w', 'status': 'approved', 'uk': 'вино'},
+    'core|def|ResearchProjectDef|Ship.rules.rulesStrings': {'src': 'r', 'status': 'approved',
+                                                           'uk': 'a->б\nc->г'},
+}
+
+
+class BuildTest(unittest.TestCase):
+    def test_only_approved_by_default(self):
+        built = build.build_set(TEXTS, SOURCE, unreviewed=False)
+        self.assertIn('A', built.keyed)
+        self.assertNotIn('B', built.keyed)
+
+    def test_unreviewed_adds_ai(self):
+        self.assertIn('B', build.build_set(TEXTS, SOURCE, unreviewed=True).keyed)
+
+    def test_stale_string_not_shipped(self):
+        self.assertNotIn('Old', build.build_set(TEXTS, SOURCE, unreviewed=True).keyed)
+
+    def test_case_rows_for_every_label(self):
+        built = build.build_set(TEXTS, SOURCE, unreviewed=False)
+        labels = [text for (t, p, text) in built.defs if p.endswith('.label')]
+        self.assertEqual(labels, ['Пиво'])  # Wine has no forms: not shipped
+        self.assertEqual(built.case, {'пиво': ['пиво', 'пива', 'пиву', 'пиво', 'пивом', 'пиві']})
+        self.assertEqual(built.genders, {'Neuter': ['пиво']})
+
+    def test_lists_shipped_as_items(self):
+        built = build.build_set(TEXTS, SOURCE, unreviewed=False)
+        self.assertIn(('ResearchProjectDef', 'Ship.rules.rulesStrings', ['a->б', 'c->г']), built.lists)
+
+    def test_written_files(self):
+        built = build.build_set(TEXTS, SOURCE, unreviewed=False)
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'core'
+            build.write_set(out, 'core', built)
+            keyed = ET.parse(out / 'Keyed.xml').getroot()
+            self.assertEqual(keyed.find('li').get('k'), 'A')
+            self.assertEqual(keyed.find('li').text, 'А & <Б>')
+            defs = ET.parse(out / 'DefInjected.xml').getroot()
+            beer = [li for li in defs if li.get('p') == 'Beer.label'][0]
+            self.assertEqual((beer.get('t'), beer.text), ('ThingDef', 'Пиво'))
+            ship = [li for li in defs if li.get('p') == 'Ship.rules.rulesStrings'][0]
+            self.assertEqual([v.text for v in ship], ['a->б', 'c->г'])
+            self.assertEqual((out / 'Case.txt').read_text(encoding='utf-8').strip(),
+                             'пиво;пиво;пива;пиву;пиво;пивом;пиві')
+            self.assertEqual((out / 'Gender' / 'Neuter.txt').read_text(encoding='utf-8').strip(), 'пиво')
+            info = ET.parse(out / 'set.xml').getroot()
+            self.assertEqual(info.findtext('packageId'), 'ludeon.rimworld')
+            self.assertEqual(info.findtext('keyed'), '1')
+            self.assertEqual(info.findtext('defs'), '2')
+
+
+if __name__ == '__main__':
+    unittest.main()
