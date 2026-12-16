@@ -1,0 +1,78 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+import check  # noqa: E402
+
+FORMS = 'ж: пляшка; пляшки; пляшці; пляшку; пляшкою; пляшці | пляшки; пляшок; пляшкам; пляшки; пляшками; пляшках'
+
+
+class CheckRowTest(unittest.TestCase):
+    def test_placeholder_mismatch(self):
+        self.assertNotEqual(check.check_row('Drink {0}', 'Випити'), [])
+        self.assertNotEqual(check.check_row('{PAWN_labelShort} ate', 'Поїв'), [])
+        self.assertNotEqual(check.check_row('[PAWN_nameDef] ate', 'Поїв'), [])
+        self.assertNotEqual(check.check_row('<color=#fff>Hot</color>', 'Гаряче'), [])
+        self.assertNotEqual(check.check_row('A\\nB', 'А Б'), [])
+        self.assertNotEqual(check.check_row('Drink', 'Випити {1}'), [])
+
+    def test_lookup_allowed(self):
+        self.assertEqual(check.check_row('Drink {0}', 'Випити {lookup: {0}; Case; 3}'), [])
+
+    def test_gender_conditional_allowed(self):
+        self.assertEqual(check.check_row('[PAWN_nameDef] ate',
+                                         '[PAWN_nameDef] {PAWN_gender ? поїв : поїла}'), [])
+
+    def test_list_keywords(self):
+        en = 'subject->engineering\nsubject_gerund->building'
+        self.assertEqual(check.check_row(en, 'subject->інженерія\nsubject_gerund->будування', 'list'), [])
+        self.assertNotEqual(check.check_row(en, 'subject->інженерія', 'list'), [])
+
+    def test_forms_parse(self):
+        gender, singular, plural = check.parse_forms(FORMS)
+        self.assertEqual(gender, 'ж')
+        self.assertEqual(singular, ['пляшка', 'пляшки', 'пляшці', 'пляшку', 'пляшкою', 'пляшці'])
+        self.assertEqual(len(plural), 6)
+
+    def test_forms_singular_only(self):
+        self.assertEqual(check.parse_forms('с: пиво; пива; пиву; пиво; пивом; пиві')[2], [])
+
+    def test_forms_bad(self):
+        for bad in ('пляшка; пляшки', 'x: a; b; c; d; e; f', 'ж: a; b; c'):
+            with self.assertRaises(ValueError):
+                check.parse_forms(bad)
+
+
+class CheckSetTest(unittest.TestCase):
+    source = {
+        'core|def|ThingDef|Beer.label': {'src': 'aaaa0001', 'en': 'beer', 'kind': 'label'},
+        'core|def|ThingDef|Beer.description': {'src': 'aaaa0002', 'en': 'Drink {0}', 'kind': 'text'},
+    }
+
+    def test_label_without_forms_rejected(self):
+        texts = {'core|def|ThingDef|Beer.label': {'src': 'aaaa0001', 'status': 'ai', 'uk': 'пиво'}}
+        errors, stale = check.check_set(texts, self.source)
+        self.assertTrue(any('forms' in e for e in errors))
+
+    def test_label_with_forms_ok(self):
+        texts = {
+            'core|def|ThingDef|Beer.label': {'src': 'aaaa0001', 'status': 'ai', 'uk': 'пиво'},
+            'core|def|ThingDef|Beer.label=forms': {'src': 'aaaa0001', 'status': 'ai',
+                                                    'uk': 'с: пиво; пива; пиву; пиво; пивом; пиві'},
+        }
+        self.assertEqual(check.check_set(texts, self.source), ([], []))
+
+    def test_stale_reported_not_error(self):
+        texts = {'core|def|ThingDef|Beer.description': {'src': 'ffff0000', 'status': 'ai', 'uk': 'Пий'}}
+        errors, stale = check.check_set(texts, self.source)
+        self.assertEqual(errors, [])
+        self.assertEqual(stale, ['core|def|ThingDef|Beer.description'])
+
+    def test_unknown_key_error(self):
+        texts = {'core|keyed|Nope': {'src': 'x', 'status': 'ai', 'uk': 'х'}}
+        self.assertNotEqual(check.check_set(texts, self.source)[0], [])
+
+
+if __name__ == '__main__':
+    unittest.main()

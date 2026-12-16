@@ -1,0 +1,124 @@
+# -*- coding: utf-8 -*-
+"""Check translation/texts/*.tsv against local/source/*.tsv.
+
+Errors (exit 1): placeholders, grammar symbols, markup or line breaks that differ
+from the English; list rules whose keywords differ; a label without its
+declension forms; forms that do not parse; a key the game does not have.
+Stale rows (translated from English that has since changed) are counted, not
+errors: the build leaves them out.
+
+Forms of a label, in the row "<key>=forms":
+
+    <gender>: n; g; d; a; i; l | n; g; d; a; i; l
+
+gender is ч, ж, с or мн; six singular cases, then, optionally, six plural ones.
+
+Usage:
+    python3 tools/check.py [-v]
+"""
+import re
+import sys
+from collections import Counter
+
+import rw
+
+GENDERS = ('ч', 'ж', 'с', 'мн')
+SIMPLE = re.compile(r'\{([A-Za-z0-9_]+)\}')
+SYMBOL = re.compile(r'\[([A-Za-z0-9_]+)\]')
+TAG = re.compile(r'</?(?:color|b|i|size)\b[^>]*>')
+KEYWORD = re.compile(r'^\s*([A-Za-z0-9_]+)(?:\([^)]*\))?\s*->', re.M)
+
+
+def parse_forms(spec):
+    """'ж: 6 forms | 6 forms' -> (gender, singular, plural); ValueError if malformed"""
+    if ':' not in spec:
+        raise ValueError('forms need a gender first: "%s"' % spec)
+    gender, rest = spec.split(':', 1)
+    gender = gender.strip()
+    if gender not in GENDERS:
+        raise ValueError('unknown gender "%s" (one of %s)' % (gender, ', '.join(GENDERS)))
+    halves = rest.split('|')
+    if len(halves) > 2:
+        raise ValueError('more than one "|" in forms')
+    singular = [f.strip() for f in halves[0].split(';')]
+    plural = [f.strip() for f in halves[1].split(';')] if len(halves) == 2 else []
+    for name, forms in (('singular', singular), ('plural', plural)):
+        if forms and (len(forms) != 6 or not all(forms)):
+            raise ValueError('%s needs 6 non-empty forms, got %d' % (name, len(forms)))
+    return gender, singular, plural
+
+
+def tags(s):
+    """markup tags by name, attributes dropped: <color=#fff> counts as <color"""
+    return Counter(t.split('=')[0].rstrip('>') for t in TAG.findall(s))
+
+
+def check_row(en, uk, kind='text'):
+    """a list of problems of one translation against its English"""
+    problems = []
+    if not uk.strip():
+        return ['empty translation']
+    for name, pattern in (('placeholders', SIMPLE), ('symbols', SYMBOL)):
+        want, got = set(pattern.findall(en)), set(pattern.findall(uk))
+        if want - got:
+            problems.append('%s missing: %s' % (name, ', '.join(sorted(want - got))))
+        if got - want:
+            problems.append('%s not in English: %s' % (name, ', '.join(sorted(got - want))))
+    if tags(en) != tags(uk):
+        problems.append('markup differs from English')
+    if en.count('\\n') != uk.count('\\n'):
+        problems.append('line breaks (\\n): English %d, translation %d' % (en.count('\\n'), uk.count('\\n')))
+    if kind == 'list' and set(KEYWORD.findall(en)) != set(KEYWORD.findall(uk)):
+        problems.append('rule keywords differ: English %s, translation %s'
+                        % (sorted(set(KEYWORD.findall(en))), sorted(set(KEYWORD.findall(uk)))))
+    return problems
+
+
+def check_set(texts, source):
+    """(errors, stale keys) of one set"""
+    errors, stale = [], []
+    for key in sorted(texts):
+        row = texts[key]
+        base, is_forms = (key[:-len('=forms')], True) if key.endswith('=forms') else (key, False)
+        src = source.get(base)
+        if src is None:
+            errors.append('%s: no such key in the game' % key)
+            continue
+        if row.get('src') != src['src']:
+            stale.append(key)
+            continue
+        if is_forms:
+            try:
+                parse_forms(row['uk'])
+            except ValueError as e:
+                errors.append('%s: %s' % (key, e))
+            continue
+        errors += ['%s: %s' % (key, p) for p in check_row(src['en'], row['uk'], src.get('kind', 'text'))]
+        if src.get('kind') == 'label' and base + '=forms' not in texts:
+            errors.append('%s: a label needs its forms (row %s=forms)' % (key, base))
+    return errors, stale
+
+
+def main():
+    verbose = '-v' in sys.argv
+    total_errors = 0
+    for set_id in rw.SETS:
+        texts_path = rw.TRANSLATION / 'texts' / ('%s.tsv' % set_id)
+        if not texts_path.exists():
+            continue
+        source = rw.read_tsv(rw.LOCAL / 'source' / ('%s.tsv' % set_id))
+        texts = rw.read_tsv(texts_path)
+        errors, stale = check_set(texts, source)
+        total_errors += len(errors)
+        translated = sum(1 for k in texts if not k.endswith('=forms'))
+        approved = sum(1 for k, r in texts.items() if not k.endswith('=forms') and r.get('status') == 'approved')
+        print('%-9s %6d of %6d translated, %6d approved, %4d stale, %4d errors'
+              % (set_id, translated, len(source), approved, len(stale), len(errors)))
+        if verbose:
+            for e in errors:
+                print('  ' + e)
+    return 1 if total_errors else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
