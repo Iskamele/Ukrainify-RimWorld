@@ -64,6 +64,8 @@ python3 tools/build.py --install
 
 ## Як долучитися
 
+Хочете долучитися до проєкту — пишіть нам: Telegram [t.me/VocalGames](https://t.me/VocalGames), пошта [vocalgames.contact@gmail.com](mailto:vocalgames.contact@gmail.com).
+
 Зауваження до перекладу — через Issues: рядок або скриншот і як має бути.
 
 ## Ліцензії
