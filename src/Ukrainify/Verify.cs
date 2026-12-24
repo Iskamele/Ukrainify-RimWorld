@@ -65,7 +65,7 @@ namespace Ukrainify
                         Set(who + "_possessive", he ? "його" : "її"); Set(who + "_objective", he ? "його" : "її"); Set(who + "_pronoun", he ? "він" : "вона");
                         request.Constants[who + "_flesh"] = "Normal";
                     }
-                    foreach (var (key, value) in new[] { ("WEAPON_label", "довгий меч"), ("TOOL_label", "лезо"), ("WEAPON_projectile_label", "куля"), ("recipient_part0_label", "ліва рука"), ("recipient_part_destroyed0_label", "ніс"), ("recipient_part_damaged0_label", "ліва рука"), ("CULPRITHEDIFF_labelNoun", "рана"), ("CULPRITHEDIFF_labelNounPretty", "рана"), ("date", "5503"), ("date_season", "осінь 5503"), ("subject_primary", "кулінарія"), ("subject_secondary", "гірництво"), ("subject_primary_story", "готує пемікан"), ("subject_primary_gerund", "приготування пемікану"), ("subject_secondary_gerund", "видобуток каменю"), ("subject_tertiary_gerund", "різьба по дереву") }) Set(key, value);
+                    foreach (var (key, value) in new[] { ("WEAPON_label", "довгий меч"), ("TOOL_label", "лезо"), ("WEAPON_projectile_label", "куля"), ("recipient_part0_label", "ліва рука"), ("recipient_part_destroyed0_label", "ніс"), ("recipient_part_damaged0_label", "ліва рука"), ("CULPRITHEDIFF_labelNoun", "рана"), ("CULPRITHEDIFF_labelNounPretty", "рана"), ("date", "5503"), ("date_season", "осінь 5503"), ("subject_primary", "кулінарія"), ("subject_secondary", "гірництво"), ("subject_primary_story", "готує пемікан"), ("subject_primary_gerund", "приготування пемікану"), ("subject_secondary_gerund", "видобуток каменю"), ("subject_tertiary_gerund", "різьба по дереву"), ("subject", "кулінарія"), ("ANYPAWN_kind", "торговець"), ("ANYPAWN_factionName", "Вільна спілка"), ("weapon_type", "кулемет"), ("trait_adjective", "вогняний"), ("questMapFeature", "стародавній склад"), ("questMapText", "це тут") }) Set(key, value);
                     foreach (var (key, value) in new[] { ("recipient_part_count", "1"), ("recipient_part_destroyed_count", (n % 2).ToString()), ("recipient_part_damaged_count", "1"), ("INITIATOR_skill", (n * 3 % 20).ToString()), ("IMPLEMENTOWNER_type", "weapon"), ("deflected", packs[0].Contains("Deflect") ? "True" : "False"), ("ORIGINALTARGET_mobile", "True"), ("quality", (n % 7).ToString()), ("has_subject_secondary", "true"), ("length_subject_primary", "9"), ("length_subject_secondary", "9") })
                         request.Constants[key] = value;
                     var text = Verse.Grammar.GrammarResolver.Resolve(root, request, null, false);
@@ -85,6 +85,20 @@ namespace Ukrainify
             foreach (var book in new[] { "Novel", "SkillBook", "Schematic" }) Say("desc", 40, "Description_" + book);
             foreach (var file in new[] { "Words/Nouns/Animals", "Words/Verbs/Friendly", "Names/Animal_Unisex", "WordParts/Syllables_English", "Names/Mech_Unisex", "Names/Creepjoiner_Nick" })
                 Log.Message($"[Ukrainify] VERIFY generated list {file}: " + (Translator.TryGetTranslatedStringsForFile(file, out var words) ? $"{words.Count}: {string.Join(", ", words.Take(6))}" : "none"));
+            if (ModsConfig.OdysseyActive)
+            {
+                Say("r_statue_description", 200, "ArtDescription_Statue");
+                Say("r_statue_name", 200, "NamerStatue");
+                Say("r_weapon_name", 200, "NamerUniqueWeapon");
+                Say("title", 200, "Namer_Map");
+                Say("desc", 200, "Description_Map");
+                foreach (var pack in DefDatabase<RulePackDef>.AllDefsListForReading.Where(d => d.modContentPack?.PackageId == "ludeon.rimworld.odyssey" && d.defName.StartsWith("Namer") && d.RulesPlusIncludes.Any(r => r.keyword == "r_name")).ToList())
+                    Log.Message($"[Ukrainify] VERIFY odyssey names {pack.defName}: " + string.Join("; ", Enumerable.Range(0, 5).Select(_ => RimWorld.NameGenerator.GenerateName(pack, Enumerable.Empty<string>(), false, "r_name"))));
+                var latin = GenDefDatabase.AllDefTypesWithDatabases().SelectMany(t => GenDefDatabase.GetAllDefsInDatabaseForDef(t))
+                    .Where(d => d.modContentPack?.PackageId == "ludeon.rimworld.odyssey" && !d.label.NullOrEmpty() && !d.label.Any(c => c >= 'А' && c <= 'ґ')).Select(d => $"{d.GetType().Name} {d.defName}={d.label}").ToList();
+                Log.Message("[Ukrainify] VERIFY key categories: " + string.Join("; ", DefDatabase<KeyBindingCategoryDef>.AllDefsListForReading.Where(d => d.defName.StartsWith("Architect_")).Take(4).Select(d => $"{d.label}: {d.description}")));
+                Log.Message($"[Ukrainify] VERIFY odyssey labels without Cyrillic: {latin.Count}: {string.Join(", ", latin.Take(30))}");
+            }
             var quests = DefDatabase<RimWorld.QuestScriptDef>.AllDefsListForReading;
             var lines = quests.SelectMany(q => new[] { q.questNameRules, q.questDescriptionRules, q.questDescriptionAndNameRules, q.questContentRules, q.questSubjectRules }
                 .Where(p => p != null).SelectMany(p => p.Rules).Select(r => (q.defName, text: r.ToString()))).ToList();
