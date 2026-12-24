@@ -65,6 +65,18 @@ def breaks(s, kind):
     return s.count('\\n') + (0 if kind == 'list' else s.count('\n'))
 
 
+CODE = re.compile(r'\{[^{}]*\{[^{}]*\}[^{}]*\}|\{[^{}]*\}|\[[^\]]*\]|<[^>]*>|\\n')
+RULE_HEAD = re.compile(r'^\s*\w+(?:\([^)]*\))?\s*->', re.M)
+LATIN = re.compile(r'(?<![\w$./])[A-Za-z]+(?!\w)')
+LATIN_ALLOWED = {'Shift', 'Alt', 'Ctrl', 'http', 'def'}
+
+
+def stray_latin(en, uk):
+    """Latin words of the translation that the English does not have: a lost placeholder, a typo"""
+    found = set(LATIN.findall(RULE_HEAD.sub(' ', CODE.sub(' ', uk))))
+    return found - set(re.findall(r'[A-Za-z]+', en)) - LATIN_ALLOWED
+
+
 def conditions(s):
     """the conditions of the rules, chances (p=2) and priorities aside"""
     found = {c.strip() for group in CONDITIONS.findall(s) for c in group.split(',')}
@@ -100,6 +112,9 @@ def check_row(en, uk, kind='text'):
             problems.append('unknown lookup table "%s" (one of %s)' % (table, ', '.join(LOOKUP_TABLES)))
         elif not index.isdigit() or int(index) not in LOOKUP_TABLES[table]:
             problems.append('lookup %s index %s out of range' % (table, index))
+    latin = stray_latin(en, uk)
+    if latin:
+        problems.append('Latin not in the English: %s' % ', '.join(sorted(latin)))
     if tags(en) != tags(uk):
         problems.append('markup differs from English')
     want, got = breaks(en, kind), breaks(uk, kind)

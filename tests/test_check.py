@@ -119,6 +119,16 @@ class CheckSetTest(unittest.TestCase):
         self.assertNotEqual(check.check_set(texts, self.source)[0], [])
 
 
+class LatinTest(unittest.TestCase):
+    def test_a_latin_word_the_english_lacks(self):
+        self.assertEqual(len(check.check_row('[P_nameDef] ran. [P_nameDef] fell.', '[P_nameDef] біжить. N падає.')), 1)
+
+    def test_words_of_the_english_and_keys_are_fine(self):
+        self.assertEqual(check.check_row('VR of {0}', 'VR: {lookup: {0}; Case; 1}'), [])
+        self.assertEqual(check.check_row('Hold {Key:Queue}', 'Тримайте {Key:Queue} або Shift'), [])
+        self.assertEqual(check.check_row('a(p=2)->x', 'a(p=2)->ікс [uk_b]\nuk_b->ігрек', 'list'), [])
+
+
 class RuleListTest(unittest.TestCase):
     EN = 'r(p=2,A_flesh!=Mechanoid)->[A_nameDef] [hit]\nhit->hits'
 
