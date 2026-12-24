@@ -47,7 +47,7 @@ PHRASE_DEFS = {
     'IssueDef', 'KeyBindingCategoryDef', 'KeyBindingDef', 'MainButtonDef', 'MechWeightClassDef',
     'OptionCategoryDef', 'PawnColumnDef', 'PreceptDef', 'PrisonerInteractionModeDef', 'RecipeDef', 'RecordDef',
     'ResearchTabDef', 'RitualOutcomeEffectDef', 'RoomStatDef', 'ScenPartDef', 'ScenarioDef',
-    'SpecialThingFilterDef', 'StatCategoryDef', 'StatDef', 'StorytellerDef', 'StuffCategoryDef',
+    'SpecialThingFilterDef', 'StatCategoryDef', 'StatDef', 'StorytellerDef', 'StuffCategoryDef', 'TaleDef',
     'StyleItemCategoryDef', 'TattooDef', 'TerrainTemplateDef', 'ThoughtDef', 'TimeAssignmentDef',
     'TrainabilityDef', 'TraitDef', 'TransferableSorterDef', 'WeaponClassDef', 'WorkGiverDef', 'WorkTypeDef',
 }

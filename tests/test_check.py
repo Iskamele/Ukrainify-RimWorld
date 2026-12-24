@@ -119,5 +119,25 @@ class CheckSetTest(unittest.TestCase):
         self.assertNotEqual(check.check_set(texts, self.source)[0], [])
 
 
+class RuleListTest(unittest.TestCase):
+    EN = 'r(p=2,A_flesh!=Mechanoid)->[A_nameDef] [hit]\nhit->hits'
+
+    def rows(self, uk):
+        return check.check_row(self.EN, uk, 'list')
+
+    def test_helper_rules_with_the_uk_prefix_are_allowed(self):
+        self.assertEqual(self.rows('r(p=2,A_flesh!=Mechanoid)->[A_nameDef] [hit] [uk_how]\nhit->б’є\nuk_how->сильно'), [])
+
+    def test_other_new_rules_and_symbols_are_not(self):
+        self.assertEqual(len(self.rows('r(p=2,A_flesh!=Mechanoid)->[A_nameDef] [hit] [how]\nhit->б’є\nhow->сильно')), 2)
+
+    def test_a_helper_symbol_needs_its_rule(self):
+        self.assertEqual(len(self.rows('r(p=2,A_flesh!=Mechanoid)->[A_nameDef] [hit] [uk_how]\nhit->б’є')), 1)
+
+    def test_conditions_stay(self):
+        self.assertEqual(len(self.rows('r(p=2,A_flesh!=Механоїд)->[A_nameDef] [hit]\nhit->б’є')), 1)
+        self.assertEqual(len(self.rows('r(p=2)->[A_nameDef] [hit]\nhit->б’є')), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

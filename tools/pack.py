@@ -8,7 +8,8 @@
         already translated. Equal English is asked once. A context may be narrowed
         to fields: BackstoryDef:title takes title, titleShort and their female
         ones. A title shows the start of its description (`about`), a description
-        its translated titles (`title`).
+        its translated titles (`title`). RulePackDef@Combat_ takes the defs whose
+        names start so.
 
     pack.py lint <pack.json> <answer.tsv>
         The answer: n<TAB>translation[<TAB>forms], line breaks as in the pack.
@@ -41,9 +42,13 @@ def is_name(key):
 
 
 def wanted(key, context, contexts):
-    """contexts: "Type" or "Type:field prefix" """
-    field = key.rsplit('.', 1)[-1]
-    return any(context == c.partition(':')[0] and field.startswith(c.partition(':')[2]) for c in contexts)
+    """contexts: "Type", "Type:field prefix" or "Type@def name prefix" """
+    name, field = key.rsplit('|', 1)[-1], key.rsplit('.', 1)[-1]
+    for c in contexts:
+        wanted_type, sign, prefix = re.match(r'([^:@]*)([:@]?)(.*)$', c).groups()
+        if context == wanted_type and (name if sign == '@' else field).startswith(prefix):
+            return True
+    return False
 
 
 def group(source, texts, contexts, names):

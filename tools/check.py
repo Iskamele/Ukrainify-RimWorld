@@ -32,6 +32,8 @@ SYMBOL = re.compile(r'\[([A-Za-z0-9_]+)\]')
 TARGET = re.compile(r'\b(Target[ABC])\b')
 TAG = re.compile(r'</?(?:color|b|i|size)\b[^>]*>')
 KEYWORD = re.compile(r'^\s*([A-Za-z0-9_]+)(?:\([^)]*\))?\s*->', re.M)
+CONDITIONS = re.compile(r'^\s*[A-Za-z0-9_]+\(([^)]*)\)\s*->', re.M)
+HELPER = 'uk_'  # a translator's own rule in a list: uk_name->...
 
 
 def parse_forms(spec):
@@ -63,6 +65,12 @@ def breaks(s, kind):
     return s.count('\\n') + (0 if kind == 'list' else s.count('\n'))
 
 
+def conditions(s):
+    """the conditions of the rules, chances (p=2) and priorities aside"""
+    found = {c.strip() for group in CONDITIONS.findall(s) for c in group.split(',')}
+    return {c for c in found if not re.match(r'(p|priority)\s*=[^=]', c)}
+
+
 def check_row(en, uk, kind='text'):
     """a list of problems of one translation against its English"""
     problems = []
@@ -71,6 +79,8 @@ def check_row(en, uk, kind='text'):
     conditionals = CONDITIONAL.findall(uk)
     for name, pattern in (('placeholders', SIMPLE), ('symbols', SYMBOL), ('job targets', TARGET)):
         want, got = set(pattern.findall(en)), set(pattern.findall(uk))
+        if kind == 'list' and name == 'symbols':
+            got -= {k for k in KEYWORD.findall(uk) if k.startswith(HELPER)}
         # a pronoun may be left out: Ukrainian uses a reflexive, {X_gender ? ... : ...} or nothing
         missing = {w for w in want - got if w.rsplit('_', 1)[-1] not in PRONOUNS}
         if missing:
@@ -95,9 +105,14 @@ def check_row(en, uk, kind='text'):
     want, got = breaks(en, kind), breaks(uk, kind)
     if want != got:
         problems.append('line breaks (\\n): English %d, translation %d' % (want, got))
-    if kind == 'list' and set(KEYWORD.findall(en)) != set(KEYWORD.findall(uk)):
-        problems.append('rule keywords differ: English %s, translation %s'
-                        % (sorted(set(KEYWORD.findall(en))), sorted(set(KEYWORD.findall(uk)))))
+    if kind == 'list':
+        want = set(KEYWORD.findall(en))
+        got = {k for k in KEYWORD.findall(uk) if not k.startswith(HELPER)}
+        if want != got:
+            problems.append('rule keywords differ: missing %s, not in English %s' % (sorted(want - got), sorted(got - want)))
+        want, got = conditions(en), conditions(uk)
+        if want != got:
+            problems.append('rule conditions differ: missing %s, not in English %s' % (sorted(want - got), sorted(got - want)))
     return problems
 
 

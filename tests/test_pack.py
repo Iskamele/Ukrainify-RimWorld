@@ -60,6 +60,12 @@ class PackTest(unittest.TestCase):
         items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:description'], names=False)
         self.assertEqual([i['en'] for i in items], ['[PAWN_nameDef] wrote code.'])
 
+    def test_context_narrowed_to_defs(self):
+        source = {'core|def|RulePackDef|%s.rulePack.rulesStrings' % d: {'src': 'a', 'en': 'r->' + d, 'kind': 'list', 'context': 'RulePackDef'}
+                  for d in ('Combat_Hit', 'Damage_Cut', 'NamerLake')}
+        items = pack.group(source, {}, ['RulePackDef@Combat_', 'RulePackDef@Damage_'], names=False)
+        self.assertEqual([i['en'] for i in items], ['r->Combat_Hit', 'r->Damage_Cut'])
+
     def test_titles_show_the_start_of_the_description_once(self):
         items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:title'], names=False)
         self.assertEqual([pack.siblings(i, self.BACKSTORY, {}) for i in items],
