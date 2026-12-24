@@ -29,6 +29,7 @@ CONDITIONAL = re.compile(r'\{([A-Za-z0-9]+)_([A-Za-z0-9_]+)\s*\?')
 PRONOUNS = ('pronoun', 'possessive', 'objective')
 LOOKUP_TABLES = {'Case': range(0, 6), 'rules': range(1, 12)}
 SYMBOL = re.compile(r'\[([A-Za-z0-9_]+)\]')
+TARGET = re.compile(r'\b(Target[ABC])\b')
 TAG = re.compile(r'</?(?:color|b|i|size)\b[^>]*>')
 KEYWORD = re.compile(r'^\s*([A-Za-z0-9_]+)(?:\([^)]*\))?\s*->', re.M)
 
@@ -68,7 +69,7 @@ def check_row(en, uk, kind='text'):
     if not uk.strip():
         return ['empty translation']
     conditionals = CONDITIONAL.findall(uk)
-    for name, pattern in (('placeholders', SIMPLE), ('symbols', SYMBOL)):
+    for name, pattern in (('placeholders', SIMPLE), ('symbols', SYMBOL), ('job targets', TARGET)):
         want, got = set(pattern.findall(en)), set(pattern.findall(uk))
         # a pronoun may be left out: Ukrainian uses a reflexive, {X_gender ? ... : ...} or nothing
         missing = {w for w in want - got if w.rsplit('_', 1)[-1] not in PRONOUNS}

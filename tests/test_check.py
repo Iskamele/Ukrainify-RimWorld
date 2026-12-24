@@ -60,6 +60,10 @@ class CheckRowTest(unittest.TestCase):
     def test_real_and_escaped_line_breaks_are_equal(self):
         self.assertEqual(check.check_row('A!\n\\nB', 'А!\\n\\nБ'), [])
 
+    def test_job_target_kept(self):
+        self.assertNotEqual(check.check_row('hauling TargetA to TargetB.', 'переносить TargetA.'), [])
+        self.assertEqual(check.check_row('hauling TargetA.', 'переносить {lookup: TargetA; Case; 3}.'), [])
+
     def test_list_keywords(self):
         en = 'subject->engineering\nsubject_gerund->building'
         self.assertEqual(check.check_row(en, 'subject->інженерія\nsubject_gerund->будування', 'list'), [])

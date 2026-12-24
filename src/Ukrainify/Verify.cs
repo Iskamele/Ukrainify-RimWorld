@@ -22,6 +22,10 @@ namespace Ukrainify
             request.Rules.Add(new Verse.Grammar.Rule_String("part->ліва стопа"));
             request.Rules.Add(new Verse.Grammar.Rule_String("target->голова"));
             Log.Message($"[Ukrainify] VERIFY grammar={Verse.Grammar.GrammarResolver.Resolve("r_root", request)}");
+            var rifle = Def("Gun_AssaultRifle");
+            foreach (var text in new[] { "Переносить {lookup: TargetA; Case; 3}.", "Переносить TargetA до {lookup: TargetB; Case; 1}." })
+                try { Log.Message($"[Ukrainify] VERIFY job={Verse.AI.JobUtility.GetResolvedJobReportRaw(text, rifle.label, rifle, "довгий меч", null, "", null)}"); }
+                catch (System.Exception e) { Log.Message($"[Ukrainify] VERIFY job failed: {text} {e.Message}"); }
             var lang = LanguageDatabase.activeLanguage;
             var beer = DefDatabase<ThingDef>.GetNamedSilentFail("Beer");
             Log.Message($"[Ukrainify] VERIFY language={lang.folderName} sets={string.Join(",", UkrainifyMod.SelectedSets(lang.folderName))}");

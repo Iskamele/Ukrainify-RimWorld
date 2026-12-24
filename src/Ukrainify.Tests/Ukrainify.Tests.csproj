@@ -13,5 +13,6 @@
   <ItemGroup>
     <Compile Include="../Ukrainify/SetSelector.cs" Link="SetSelector.cs" />
     <Compile Include="../Ukrainify/SetData.cs" Link="SetData.cs" />
+    <Compile Include="../Ukrainify/JobReport.cs" Link="JobReport.cs" />
   </ItemGroup>
 </Project>

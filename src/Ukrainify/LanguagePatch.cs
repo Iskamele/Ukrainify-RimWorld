@@ -58,6 +58,13 @@ namespace Ukrainify
             }
         }
 
+        [HarmonyPatch(typeof(Verse.AI.JobUtility), nameof(Verse.AI.JobUtility.GetResolvedJobReportRaw))]
+        public static class JobReportPatch
+        {
+            public static void Prefix(ref string baseText, string aText, string bText, string cText) =>
+                baseText = JobReport.Expand(baseText, aText, bText, cText);
+        }
+
         static void ApplyText(LoadedLanguage lang, SetData data)
         {
             foreach (var pair in data.Keyed)
