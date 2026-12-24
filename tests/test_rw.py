@@ -61,7 +61,8 @@ class NeedsFormsTest(unittest.TestCase):
 
     def test_phrases_and_stages_do_not(self):
         for key in ('core|def|ThoughtDef|AteRaw.stages.ate_raw_food.label', 'core|def|RecipeDef|MakeWort.label',
-                    'core|def|HediffDef|Flu.stages.minor.label', 'core|def|StatDef|Mass.label'):
+                    'core|def|HediffDef|Flu.stages.minor.label', 'core|def|StatDef|Mass.label',
+                    'biotech|def|GeneTemplateDef|AptitudePoor.label'):  # a template: declines {0} itself
             self.assertFalse(rw.needs_forms(key), key)
 
 

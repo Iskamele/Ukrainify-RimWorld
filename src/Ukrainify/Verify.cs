@@ -85,6 +85,44 @@ namespace Ukrainify
             foreach (var book in new[] { "Novel", "SkillBook", "Schematic" }) Say("desc", 40, "Description_" + book);
             foreach (var file in new[] { "Words/Nouns/Animals", "Words/Verbs/Friendly", "Names/Animal_Unisex", "WordParts/Syllables_English", "Names/Mech_Unisex", "Names/Creepjoiner_Nick" })
                 Log.Message($"[Ukrainify] VERIFY generated list {file}: " + (Translator.TryGetTranslatedStringsForFile(file, out var words) ? $"{words.Count}: {string.Join(", ", words.Take(6))}" : "none"));
+            if (ModsConfig.BiotechActive)
+            {
+                var genes = DefDatabase<GeneDef>.AllDefsListForReading;
+                // GeneUtility.GenerateXenotypeNameFromGenes needs a running game (it looks for pawns), so its steps are repeated here
+                string Xenotype()
+                {
+                    var request = default(Verse.Grammar.GrammarRequest);
+                    request.Includes.Add(DefDatabase<RulePackDef>.GetNamed("NamerXenotype"));
+                    foreach (var pack in genes.Where(g => g.symbolPack != null).InRandomOrder().Take(6).Select(g => g.symbolPack))
+                    {
+                        foreach (var x in pack.prefixSymbols ?? new System.Collections.Generic.List<GeneSymbolPack.WeightedSymbol>()) request.Rules.Add(new Verse.Grammar.Rule_String("genePrefix", x.symbol));
+                        foreach (var x in pack.suffixSymbols ?? new System.Collections.Generic.List<GeneSymbolPack.WeightedSymbol>()) request.Rules.Add(new Verse.Grammar.Rule_String("geneSuffix", x.symbol));
+                        foreach (var x in pack.wholeNameSymbols ?? new System.Collections.Generic.List<GeneSymbolPack.WeightedSymbol>()) request.Rules.Add(new Verse.Grammar.Rule_String("wholeName", x.symbol));
+                    }
+                    return Verse.Grammar.GrammarResolver.Resolve("r_name", request, null, false);
+                }
+                Log.Message("[Ukrainify] VERIFY biotech xenotype names: " + string.Join("; ", Enumerable.Range(0, 60).Select(_ => Xenotype())));
+                Log.Message("[Ukrainify] VERIFY biotech genes: " + string.Join("; ", genes.InRandomOrder().Take(40).Select(g => $"{g.label} ({g.LabelShortAdj})")));
+                foreach (var tier in new[] { "0", "1", "2", "3", "4" })
+                    foreach (var girl in new[] { false, true })
+                    {
+                        int bad = 0;
+                        for (int n = 0; n < 100; n++)
+                        {
+                            var request = default(Verse.Grammar.GrammarRequest);
+                            request.Includes.Add(DefDatabase<RulePackDef>.GetNamed("GrowthMomentFlavor"));
+                            request.Constants["tierSection"] = tier;
+                            foreach (var rule in Verse.Grammar.GrammarUtility.RulesForPawn("PAWN", new NameSingle(girl ? "Марія" : "Тарас"), "", RimWorld.PawnKindDefOf.Colonist, girl ? Gender.Female : Gender.Male, null, 7, 7, "", false, false, false, null, false, "", request.Constants, false))
+                                request.Rules.Add(rule);
+                            var text = Verse.Grammar.GrammarResolver.Resolve("r_root", request, null, false);
+                            if (text.IndexOfAny(new[] { '[', ']', '{', '}' }) >= 0 || text.Contains("ERR")) bad++;
+                            if (n == 0) Log.Message($"[Ukrainify] VERIFY biotech growth {tier}: {text}");
+                        }
+                        if (bad > 0) Log.Message($"[Ukrainify] VERIFY biotech growth BAD {tier}: {bad} of 100");
+                    }
+                foreach (var pack in DefDatabase<RulePackDef>.AllDefsListForReading.Where(d => d.modContentPack?.PackageId == "ludeon.rimworld.biotech" && d.defName.StartsWith("Namer") && d.RulesPlusIncludes.Any(r => r.keyword == "r_name") && d.defName != "NamerXenotype" && d.defName != "NamerGenepack").ToList())
+                    Log.Message($"[Ukrainify] VERIFY biotech names {pack.defName}: " + string.Join("; ", Enumerable.Range(0, 8).Select(_ => RimWorld.NameGenerator.GenerateName(pack, Enumerable.Empty<string>(), false, "r_name"))));
+            }
             if (ModsConfig.OdysseyActive)
             {
                 Say("r_statue_description", 200, "ArtDescription_Statue");
@@ -109,7 +147,7 @@ namespace Ukrainify
                 foreach (var one in DefDatabase<RulePackDef>.AllDefsListForReading.Where(d => d.modContentPack?.PackageId == "ludeon.rimworld.anomaly" && d.defName.StartsWith("Event_")).ToList())
                     Say("r_logentry", 20, one.defName);
             }
-            foreach (var dlc in new[] { "royalty", "odyssey", "anomaly" })
+            foreach (var dlc in new[] { "royalty", "biotech", "odyssey", "anomaly" })
             {
                 var latin = GenDefDatabase.AllDefTypesWithDatabases().SelectMany(t => GenDefDatabase.GetAllDefsInDatabaseForDef(t))
                     .Where(d => d.modContentPack?.PackageId == "ludeon.rimworld." + dlc && !d.label.NullOrEmpty() && !d.label.Any(c => c >= 'А' && c <= 'ґ')).Select(d => $"{d.GetType().Name} {d.defName}={d.label}").ToList();

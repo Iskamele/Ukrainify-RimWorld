@@ -62,7 +62,8 @@ def group(source, texts, contexts, names):
         row = source[key]
         if wanted(key, row['context'], contexts) and is_name(key) == names and key not in texts and row['en'].strip():
             field = key.rsplit('.', 1)[-1]
-            apart = field.endswith('Plural'), 'Female' in field  # deer, deer; programmer, programmer
+            # deer, deer; programmer, programmer; the pieces of a xenotype's name: a prefix is no suffix
+            apart = field.endswith('Plural'), 'Female' in field, ''.join(re.findall(r'\.(\w+)Symbols\.', key))
             items.setdefault((row['en'], row['kind'] == 'list', apart), []).append(key)
     return [{'n': str(n), 'en': en, 'keys': keys, 'name': names, 'forms': names and any(map(rw.needs_forms, keys)),
              'kind': 'list' if is_list else 'text'}

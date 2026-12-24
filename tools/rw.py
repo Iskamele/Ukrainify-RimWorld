@@ -42,7 +42,7 @@ DLC_FOLDER = {
 PHRASE_DEFS = {
     'BeardDef', 'BillRepeatModeDef', 'BillStoreModeDef', 'ColorDef', 'ConceptDef', 'DebugTabMenuDef',
     'DesignationCategoryDef', 'DesignatorDropdownGroupDef', 'DifficultyDef', 'DrawStyleDef', 'DrugPolicyDef',
-    'ExpansionDef', 'ExpectationDef', 'GeneCategoryDef', 'GoodwillSituationDef', 'HairDef',
+    'ExpansionDef', 'ExpectationDef', 'GeneCategoryDef', 'GeneTemplateDef', 'GoodwillSituationDef', 'HairDef',
     'HistoryAutoRecorderDef', 'HistoryAutoRecorderGroupDef', 'HistoryEventDef', 'IncidentDef', 'InspirationDef',
     'IssueDef', 'KeyBindingCategoryDef', 'KeyBindingDef', 'MainButtonDef', 'MechWeightClassDef',
     'OptionCategoryDef', 'PawnColumnDef', 'PreceptDef', 'PrisonerInteractionModeDef', 'RecipeDef', 'RecordDef',

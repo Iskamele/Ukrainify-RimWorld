@@ -51,6 +51,13 @@ class PackTest(unittest.TestCase):
         for field, en in [('title', 'programmer'), ('titleFemale', 'programmer'), ('titleShort', 'programmer'),
                           ('titleShortFemale', 'programmer'), ('description', '[PAWN_nameDef] wrote code.')]}
 
+    def test_gene_name_pieces_with_the_same_english_are_apart(self):
+        row = {'src': 'a', 'en': 'green', 'kind': 'text', 'context': 'GeneDef'}
+        source = {'biotech|def|GeneDef|Green.' + field: row for field in (
+            'labelShortAdj', 'symbolPack.prefixSymbols.0.symbol', 'symbolPack.suffixSymbols.0.symbol',
+            'symbolPack.wholeNameSymbols.0.symbol')}
+        self.assertEqual(len(pack.group(source, {}, ['GeneDef'], False)), 4)
+
     def test_female_with_the_same_english_is_apart(self):
         items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:title'], names=False)
         self.assertEqual([[k.rsplit('.', 1)[-1] for k in i['keys']] for i in items],
