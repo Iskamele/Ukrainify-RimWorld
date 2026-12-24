@@ -6,7 +6,8 @@ and DefInjected key the game knows for Ukrainian. The English comes from the
 game itself: Keyed from Languages/English/Keyed, DefInjected by resolving the
 key's path against the Defs (with ParentName inheritance). Where a path does
 not resolve, the tar's <!-- EN: ... --> comment is used and the row says so
-(en_from=comment). The official Ukrainian text itself is never read.
+(en_from=comment). Female backstory titles missing from the tar are added with
+the English of the masculine ones (en_from=derived). The official Ukrainian text itself is never read.
 
 Output, one file per set: local/source/<set>.tsv with the columns
 key, src, en, en_from, kind, context. kind is keyed, label, text or list
@@ -254,6 +255,19 @@ def extract_set(set_id, data_dir):
     return rows
 
 
+def add_female_titles(rows):
+    """a titleFemale and titleShortFemale for every backstory
+
+    The English Defs have hardly any, so the tar knows only those its translators
+    added. The game shows a woman the masculine title where the key is absent.
+    """
+    out = dict(rows)
+    for key, row in rows.items():
+        if row['context'] == 'BackstoryDef' and key.rsplit('.', 1)[-1] in ('title', 'titleShort'):
+            out.setdefault(key + 'Female', dict(row, en_from='derived'))
+    return out
+
+
 LIST_PART_LIMIT = 1500
 
 
@@ -285,7 +299,7 @@ def split_long_lists(rows, limit=LIST_PART_LIMIT):
 def main():
     data_dir = rw.game_data_dir()
     for set_id in rw.SETS:
-        rows = split_long_lists(extract_set(set_id, data_dir))
+        rows = split_long_lists(add_female_titles(extract_set(set_id, data_dir)))
         rw.write_tsv(rw.LOCAL / 'source' / ('%s.tsv' % set_id), rows, COLUMNS)
         comment = sum(1 for r in rows.values() if r['en_from'] == 'comment')
         print('%-9s keys %6d  from Defs/Keyed %6d  from comment %5d (%.1f%%)'

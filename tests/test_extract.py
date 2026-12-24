@@ -181,6 +181,20 @@ class ExtractTest(unittest.TestCase):
         self.assertEqual(extract.resolve_def_path(
             defs, 'ThingDef', 'Tank.comps.HediffComp_GetsPermanent.permanentLabel'), 'scar')
 
+    def test_every_backstory_gets_female_titles(self):
+        row = {'src': 'a', 'en': 'blacksmith', 'en_from': 'source', 'kind': 'text', 'context': 'BackstoryDef'}
+        rows = extract.add_female_titles({
+            'core|def|BackstoryDef|Smith7.title': row,
+            'core|def|BackstoryDef|Smith7.titleShort': dict(row, en='smith', src='b'),
+            'core|def|BackstoryDef|Maid1.title': dict(row, en='servant'),
+            'core|def|BackstoryDef|Maid1.titleFemale': dict(row, en='maid'),
+            'core|def|RoyalTitleDef|Knight.title': dict(row, context='RoyalTitleDef')})
+        self.assertEqual(rows['core|def|BackstoryDef|Smith7.titleFemale'], dict(row, en_from='derived'))
+        self.assertEqual(rows['core|def|BackstoryDef|Smith7.titleShortFemale'],
+                         dict(row, en='smith', src='b', en_from='derived'))
+        self.assertEqual(rows['core|def|BackstoryDef|Maid1.titleFemale']['en'], 'maid')
+        self.assertEqual(len(rows), 7)
+
     def test_long_list_split_into_parts(self):
         rows = {'core|def|RulePackDef|R.rulePack.rulesStrings': {
             'src': 'x', 'en': '\n'.join('r%d->%s' % (i, 'word ' * 40) for i in range(30)),

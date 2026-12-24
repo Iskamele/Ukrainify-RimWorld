@@ -46,6 +46,31 @@ class PackTest(unittest.TestCase):
                   'core|def|PawnKindDef|Deer.labelPlural': {'src': 'a', 'en': 'deer', 'kind': 'label', 'context': 'PawnKindDef'}}
         self.assertEqual(len(pack.group(source, {}, ['PawnKindDef'], names=True)), 2)
 
+    BACKSTORY = {
+        'core|def|BackstoryDef|Coder.%s' % field: {'src': 'a', 'en': en, 'kind': 'text', 'context': 'BackstoryDef'}
+        for field, en in [('title', 'programmer'), ('titleFemale', 'programmer'), ('titleShort', 'programmer'),
+                          ('titleShortFemale', 'programmer'), ('description', '[PAWN_nameDef] wrote code.')]}
+
+    def test_female_with_the_same_english_is_apart(self):
+        items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:title'], names=False)
+        self.assertEqual([[k.rsplit('.', 1)[-1] for k in i['keys']] for i in items],
+                         [['title', 'titleShort'], ['titleFemale', 'titleShortFemale']])
+
+    def test_context_narrowed_to_fields(self):
+        items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:description'], names=False)
+        self.assertEqual([i['en'] for i in items], ['[PAWN_nameDef] wrote code.'])
+
+    def test_titles_show_the_start_of_the_description_once(self):
+        items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:title'], names=False)
+        self.assertEqual([pack.siblings(i, self.BACKSTORY, {}) for i in items],
+                         [{'about': '[PAWN_nameDef] wrote code.'}, {}])
+
+    def test_description_shows_the_translated_titles(self):
+        texts = {'core|def|BackstoryDef|Coder.title': {'src': 'a', 'status': 'ai', 'uk': 'програміст'},
+                 'core|def|BackstoryDef|Coder.titleFemale': {'src': 'a', 'status': 'ai', 'uk': 'програмістка'}}
+        item = pack.group(self.BACKSTORY, texts, ['BackstoryDef:description'], names=False)[0]
+        self.assertEqual(pack.siblings(item, self.BACKSTORY, texts), {'title': 'програміст / програмістка'})
+
     def test_phrase_name_needs_no_forms(self):
         source = {'core|def|ThoughtDef|A.stages.a.label': {'src': 'a', 'en': 'ate raw food', 'kind': 'label', 'context': 'ThoughtDef'}}
         items = pack.group(source, {}, ['ThoughtDef'], names=True)

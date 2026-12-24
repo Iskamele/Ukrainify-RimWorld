@@ -5,7 +5,10 @@
         local/packs/<name>[-N].json: `items` (n, en, one example key, how many
         strings share the English), `terms` (the glossary entries that occur,
         from translation/glossary/prima.json) and `names`: how the names in them are
-        already translated. Equal English is asked once.
+        already translated. Equal English is asked once. A context may be narrowed
+        to fields: BackstoryDef:title takes title, titleShort and their female
+        ones. A title shows the start of its description (`about`), a description
+        its translated titles (`title`).
 
     pack.py lint <pack.json> <answer.tsv>
         The answer: n<TAB>translation[<TAB>forms], line breaks as in the pack.
@@ -37,17 +40,35 @@ def is_name(key):
     return '|def|' in key and key.rsplit('.', 1)[-1] in NAME_FIELDS
 
 
+def wanted(key, context, contexts):
+    """contexts: "Type" or "Type:field prefix" """
+    field = key.rsplit('.', 1)[-1]
+    return any(context == c.partition(':')[0] and field.startswith(c.partition(':')[2]) for c in contexts)
+
+
 def group(source, texts, contexts, names):
     """untranslated strings of the contexts, one item per distinct English"""
     items = {}
     for key in sorted(source):
         row = source[key]
-        if row['context'] in contexts and is_name(key) == names and key not in texts and row['en'].strip():
-            plural = key.rsplit('.', 1)[-1].endswith('Plural')  # deer, deer
-            items.setdefault((row['en'], row['kind'] == 'list', plural), []).append(key)
+        if wanted(key, row['context'], contexts) and is_name(key) == names and key not in texts and row['en'].strip():
+            field = key.rsplit('.', 1)[-1]
+            apart = field.endswith('Plural'), 'Female' in field  # deer, deer; programmer, programmer
+            items.setdefault((row['en'], row['kind'] == 'list', apart), []).append(key)
     return [{'n': str(n), 'en': en, 'keys': keys, 'name': names, 'forms': names and any(map(rw.needs_forms, keys)),
              'kind': 'list' if is_list else 'text'}
-            for n, ((en, is_list, _plural), keys) in enumerate(items.items(), 1)]
+            for n, ((en, is_list, _apart), keys) in enumerate(items.items(), 1)]
+
+
+def siblings(item, source, texts):
+    """what the translator of a backstory has to see besides the string itself"""
+    base, field = item['keys'][0].rsplit('.', 1)
+    if field == 'title' and base + '.description' in source:
+        return {'about': source[base + '.description']['en'][:250]}
+    if field == 'description':
+        titles = [texts[k]['uk'] for k in (base + '.title', base + '.titleFemale') if k in texts]
+        return {'title': ' / '.join(titles)} if titles else {}
+    return {}
 
 
 def occurs(word, corpus):
@@ -109,11 +130,12 @@ def read_answer(path):
     return answer
 
 
-def write_pack(path, items, names):
+def write_pack(path, items, names, source, texts):
     corpus = '\n'.join(i['en'] for i in items).lower()
     terms = [t for t in json.loads(GLOSSARY.read_text(encoding='utf-8')) if occurs(t['en'], corpus)]
     line = lambda x: json.dumps(x, ensure_ascii=False)
     shown = [dict({'n': i['n'], 'en': i['en'].replace('\n', '⏎'), 'key': i['keys'][0].split('|', 2)[2]},
+                  **siblings(i, source, texts),
                   **({'strings': len(i['keys'])} if len(i['keys']) > 1 else {}),
                   **({'forms': False} if i['name'] and not i['forms'] else {})) for i in items]
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -148,7 +170,7 @@ def main():
             size += len(item['en']) + 60
         for n, chunk in enumerate(chunks, 1):
             name = args[4] if parts == 1 else '%s-%d' % (args[4], n)
-            write_pack(PACKS / (name + '.json'), chunk, known_names(source, texts, chunk))
+            write_pack(PACKS / (name + '.json'), chunk, known_names(source, texts, chunk), source, texts)
         return 0
     if args[:1] == ['lint'] and len(args) == 3:
         items = full(args[1])
