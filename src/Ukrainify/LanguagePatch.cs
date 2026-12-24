@@ -10,7 +10,9 @@ namespace Ukrainify
     /// <summary>
     /// Writes the enabled sets over the loaded Ukrainian language. Text (Keyed, DefInjected)
     /// goes in right after the game reads the language files; gender and case go in with it, and
-    /// again after the game has injected its own data, so nothing it loads later wins. See docs/prototype.md.
+    /// again after the game has injected its own data, so nothing it loads later wins. Defs are not
+    /// loaded yet when the language files are read, so texts for paths the official translation does
+    /// not have are added right before each injection. See docs/prototype.md.
     /// </summary>
     public static class LanguagePatch
     {
@@ -28,7 +30,8 @@ namespace Ukrainify
                     foreach (var id in UkrainifyMod.SelectedSets(__instance.folderName))
                     {
                         var data = SetData.Load(UkrainifyMod.SetDir(id));
-                        ApplyText(__instance, data);
+                        ApplyKeyed(__instance, data);
+                        ApplyDefs(__instance, data);
                         // Now, for labels the game generates before the second patch (recipes, meat, corpses).
                         ApplyWordInfo(__instance, data);
                         applied.Add(data);
@@ -58,6 +61,53 @@ namespace Ukrainify
             }
         }
 
+        [HarmonyPatch(typeof(LoadedLanguage), nameof(LoadedLanguage.InjectIntoData_BeforeImpliedDefs))]
+        public static class NewPathsPatch
+        {
+            public static void Prefix(LoadedLanguage __instance) => ApplyDefsAgain(__instance);
+        }
+
+        [HarmonyPatch(typeof(LoadedLanguage), nameof(LoadedLanguage.InjectIntoData_AfterImpliedDefs))]
+        public static class NewPathsOfImpliedDefsPatch
+        {
+            public static void Prefix(LoadedLanguage __instance) => ApplyDefsAgain(__instance);
+        }
+
+        static void ApplyDefsAgain(LoadedLanguage lang)
+        {
+            if (!lang.folderName.StartsWith(SetSelector.UkrainianPrefix, StringComparison.Ordinal)) return;
+            try
+            {
+                foreach (var data in applied) ApplyDefs(lang, data);
+            }
+            catch (Exception e)
+            {
+                Log.Error("[Ukrainify] could not add the texts the official translation lacks: " + e);
+            }
+        }
+
+        /// <summary>
+        /// The game starts a sentence with a capital letter after a colon too, as in English.
+        /// In Ukrainian that is a mistake, so the colon is hidden from it while it works.
+        /// </summary>
+        [HarmonyPatch(typeof(GenText), nameof(GenText.CapitalizeSentences))]
+        public static class ColonPatch
+        {
+            const char Hidden = '\uE03A';
+
+            public static void Prefix(ref string input, out bool __state)
+            {
+                __state = input != null && input.IndexOf(':') >= 0
+                    && LanguageDatabase.activeLanguage?.folderName.StartsWith(SetSelector.UkrainianPrefix, StringComparison.Ordinal) == true;
+                if (__state) input = input.Replace(':', Hidden);
+            }
+
+            public static void Postfix(ref string __result, bool __state)
+            {
+                if (__state) __result = __result?.Replace(Hidden, ':');
+            }
+        }
+
         [HarmonyPatch(typeof(Verse.AI.JobUtility), nameof(Verse.AI.JobUtility.GetResolvedJobReportRaw))]
         public static class JobReportPatch
         {
@@ -65,7 +115,7 @@ namespace Ukrainify
                 baseText = JobReport.Expand(baseText, aText, bText, cText);
         }
 
-        static void ApplyText(LoadedLanguage lang, SetData data)
+        static void ApplyKeyed(LoadedLanguage lang, SetData data)
         {
             foreach (var pair in data.Keyed)
             {
@@ -82,6 +132,10 @@ namespace Ukrainify
                     };
                 }
             }
+        }
+
+        static void ApplyDefs(LoadedLanguage lang, SetData data)
+        {
             foreach (var (type, path, text) in data.Defs)
             {
                 var injection = Injection(lang, type, path);

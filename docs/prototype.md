@@ -47,6 +47,8 @@ Mod built for `net10.0` against `Krafs.Rimworld.Ref` 1.7.5028 and `Lib.Harmony` 
 ## For Task 6
 
 - Apply in a `LoadData` postfix for `folderName` starting with `Ukrainian`.
+- `DefDatabase` is still empty at that point. A path the official translation lacks can only be
+  checked and added later: prefixes on `InjectIntoData_BeforeImpliedDefs` and `_AfterImpliedDefs`.
 - Keyed: overwrite or add `KeyedReplacement { key, value }`.
 - DefInjected: find or create the `DefInjectionPackage` for the def type
   (`GenTypes.GetTypeInAnyAssembly(defTypeName)`), overwrite or add `DefInjection`.

@@ -39,7 +39,40 @@ namespace Ukrainify
             Log.Message($"[Ukrainify] VERIFY label={beer?.label} description={beer?.description}");
             Log.Message($"[Ukrainify] VERIFY lookup={"Випити {lookup: {0}; Case; 3}".Formatted(beer?.label)}");
             Log.Message($"[Ukrainify] VERIFY gender={lang.WordInfo.ResolveGender(beer?.label ?? "")}");
+            Backstories();
             Log.Message($"[Ukrainify] VERIFY royalty={"RoyalTitleTooltipHasTitle".Translate()}");
+        }
+
+        /// <summary>
+        /// Every backstory as the game shows it to a man and to a woman. The name is put in by hand:
+        /// Pawn.AdjustedFor needs a complete pawn, and there is none without a running game.
+        /// </summary>
+        private static void Backstories()
+        {
+            var all = DefDatabase<RimWorld.BackstoryDef>.AllDefsListForReading;
+            Log.Message($"[Ukrainify] VERIFY backstories={all.Count}, without a female title: {all.Count(b => b.titleFemale.NullOrEmpty())}, without a short one: {all.Count(b => b.titleShortFemale.NullOrEmpty())}");
+            // Royalty and Anomaly have some until they are translated.
+            Log.Message($"[Ukrainify] VERIFY backstories still without: {string.Join(", ", all.Where(b => b.titleFemale.NullOrEmpty()).Select(b => b.defName + "/" + b.modContentPack?.PackageId))}");
+            foreach (var (gender, name) in new[] { (Gender.Male, "Тарас"), (Gender.Female, "Марія") })
+            {
+                var pawn = new Pawn { def = RimWorld.ThingDefOf.Human, kindDef = RimWorld.PawnKindDefOf.Colonist, gender = gender, Name = new NameSingle(name) };
+                int shown = 0, bad = 0, core = 0, capitals = 0;
+                foreach (var story in all)
+                {
+                    string text;
+                    try { text = story.description.Formatted(pawn.Named("PAWN")).Resolve().Replace("[PAWN_nameDef]", name).Replace("[PAWN_nameFull]", name); }
+                    catch (System.Exception e) { text = "{" + e.ToString().Replace("\n", " ").Substring(0, 220); }
+                    if (story.modContentPack?.PackageId != "ludeon.rimworld") continue;
+                    core++;
+                    if (System.Text.RegularExpressions.Regex.IsMatch(text, ": [А-ЯІЇЄҐ]") && capitals++ < 5)
+                        Log.Message($"[Ukrainify] VERIFY backstory capital after a colon {story.defName}: {text.Replace("\n", " ")}");
+                    if (text.IndexOfAny(new[] { '{', '}', '[', ']' }) >= 0 && bad++ < 5)
+                        Log.Message($"[Ukrainify] VERIFY backstory unresolved {story.defName}: {text}");
+                    if (story.defName is "Blacksmith7" or "AIProgrammer22" && shown++ < 2)
+                        Log.Message($"[Ukrainify] VERIFY backstory {gender}: {story.TitleFor(gender)} ({story.TitleShortFor(gender)}): {text.Replace("\n", " ")}");
+                }
+                Log.Message($"[Ukrainify] VERIFY backstories {gender}: {core} of core, {bad} unresolved, {capitals} with a capital after a colon");
+            }
         }
     }
 
