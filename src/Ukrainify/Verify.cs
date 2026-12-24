@@ -4,27 +4,23 @@ using Verse;
 
 namespace Ukrainify
 {
-    /// <summary>Apart from Verify, whose static constructor must not run before the defs are ready.</summary>
-    public static class VerifyLabel
-    {
-        /// <summary>a label with an unmistakable accusative, to see where the case table reaches</summary>
-        public static void AddTestLabel(SetData data)
-        {
-            data.Defs.Add(("ThingDef", "Apparel_Duster.label", "тестплащ"));
-            data.Case["тестплащ"] = new[] { "тестплащ", "тестплаща", "тестплащу", "ЗНАХІДНИЙ", "тестплащем", "МІСЦЕВИЙ" };
-        }
-    }
-
     /// <summary>Development check, compiled only with -p:DefineConstants=UKRAINIFY_VERIFY.</summary>
     [StaticConstructorOnStartup]
     public static class Verify
     {
         static Verify()
         {
-            Log.Message($"[Ukrainify] VERIFY generated recipe={DefDatabase<RecipeDef>.GetNamedSilentFail("Make_Apparel_Duster")?.label}");
+            ThingDef Def(string name) => DefDatabase<ThingDef>.GetNamedSilentFail(name);
+            foreach (var recipe in new[] { "Make_Apparel_Duster", "Make_Gun_AssaultRifle", "Make_MeleeWeapon_LongSword" })
+                Log.Message($"[Ukrainify] VERIFY recipe {recipe}={DefDatabase<RecipeDef>.GetNamedSilentFail(recipe)?.label}");
+            foreach (var (thing, stuff) in new[] { ("Stool", "BlocksGranite"), ("Apparel_Jacket", "Leather_Plain"), ("Bed", "WoodLog"), ("MeleeWeapon_LongSword", "Plasteel") })
+                Log.Message($"[Ukrainify] VERIFY made of={RimWorld.GenLabel.ThingLabel(Def(thing), Def(stuff))}");
+            foreach (var animal in new[] { "Cow", "Megaspider", "Thrumbo" })
+                Log.Message($"[Ukrainify] VERIFY {animal}: meat={Def(animal)?.race?.meatDef?.label} corpse={Def(animal)?.race?.corpseDef?.label}");
             var request = default(Verse.Grammar.GrammarRequest);
-            request.Rules.Add(new Verse.Grammar.Rule_String("r_root->прямо {lookup: тестплащ; Case; 5}, через символ {lookup: [thing]; Case; 5}"));
-            request.Rules.Add(new Verse.Grammar.Rule_String("thing->тестплащ"));
+            request.Rules.Add(new Verse.Grammar.Rule_String("r_root->б’є {lookup: [part]; Case; 4} по {lookup: [target]; Case; 5}"));
+            request.Rules.Add(new Verse.Grammar.Rule_String("part->ліва стопа"));
+            request.Rules.Add(new Verse.Grammar.Rule_String("target->голова"));
             Log.Message($"[Ukrainify] VERIFY grammar={Verse.Grammar.GrammarResolver.Resolve("r_root", request)}");
             var lang = LanguageDatabase.activeLanguage;
             var beer = DefDatabase<ThingDef>.GetNamedSilentFail("Beer");
