@@ -58,6 +58,8 @@ def parse(lines):
     for line in lines:
         m = RULE.match(line)
         if not m:
+            if rules:  # a rule of several lines
+                rules[-1] = rules[-1][:4] + (rules[-1][4] + '\n' + line,)
             continue
         weight, priority, conditions = 1.0, 0.0, []
         for c in filter(None, (c.strip() for c in (m[2] or '').split(','))):
@@ -120,9 +122,10 @@ class Grammar:
         while before != text:
             before, text = text, LOOKUP.sub(lambda m: self.case.get(m[1].lower(), [m[1]] * 6)[int(m[2])], text)
         text = re.sub(r' +', ' ', text.replace('\\n', '\n')).strip()
+        text = re.sub(r'\n[ \t]+', '\n', text)
         text = re.sub(r'↑+([^\w↑]*)(\w?)', lambda m: m[1] + m[2].upper(), text)  # CapitalMark.cs
         # as the game does: a capital letter at the start of a sentence
-        return re.sub(r'(^|[.!?]\s+)([а-яіїєґa-z])', lambda m: m[1] + m[2].upper(), text)
+        return re.sub(r'(^|[.!?]\s+|\n)([а-яіїєґa-z])', lambda m: m[1] + m[2].upper(), text)
 
 
 def sets():
@@ -181,7 +184,11 @@ def case_table(answers=()):
                 table[uk.lower()] = [f.strip() for f in forms.split(':', 1)[1].split('|')[0].split(';')]
     for key, row in texts.items():
         if key.endswith('=forms') and key[:-6] in texts:
-            table[texts[key[:-6]]['uk'].lower()] = [f.strip() for f in row['uk'].split(':', 1)[1].split('|')[0].split(';')]
+            halves = row['uk'].split(':', 1)[1].split('|')
+            table[texts[key[:-6]]['uk'].lower()] = [f.strip() for f in halves[0].split(';')]
+            if len(halves) == 2:
+                plural = [f.strip() for f in halves[1].split(';')]
+                table.setdefault(plural[0].lower(), plural)
     return table
 
 

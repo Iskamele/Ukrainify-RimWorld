@@ -85,6 +85,12 @@ namespace Ukrainify
             foreach (var book in new[] { "Novel", "SkillBook", "Schematic" }) Say("desc", 40, "Description_" + book);
             foreach (var file in new[] { "Words/Nouns/Animals", "Words/Verbs/Friendly", "Names/Animal_Unisex", "WordParts/Syllables_English", "Names/Mech_Unisex", "Names/Creepjoiner_Nick" })
                 Log.Message($"[Ukrainify] VERIFY generated list {file}: " + (Translator.TryGetTranslatedStringsForFile(file, out var words) ? $"{words.Count}: {string.Join(", ", words.Take(6))}" : "none"));
+            var quests = DefDatabase<RimWorld.QuestScriptDef>.AllDefsListForReading;
+            var lines = quests.SelectMany(q => new[] { q.questNameRules, q.questDescriptionRules, q.questDescriptionAndNameRules, q.questContentRules, q.questSubjectRules }
+                .Where(p => p != null).SelectMany(p => p.Rules).Select(r => (q.defName, text: r.ToString()))).ToList();
+            var trade = lines.FirstOrDefault(l => l.defName == "TradeRequest" && l.text.Contains("requestedThingCount"));
+            Log.Message($"[Ukrainify] VERIFY quests={quests.Count} rules={lines.Count}, of several lines {lines.Count(l => l.text.Contains("\n"))}; TradeRequest: {trade.text?.Replace("\n", "⏎")}");
+            Log.Message($"[Ukrainify] VERIFY quests, five pigs={"Прихистити 5 {lookup: {0}; Case; 1}".Formatted("свині")}");
             foreach (var topic in new[] { "приручення тварин", "те, як приручається вовк", "вовк: друг чи ворог" })
                 Log.Message($"[Ukrainify] VERIFY topic={"говорять про {lookup: {0}; Case; 3}".Formatted(topic)}");
         }

@@ -21,6 +21,7 @@ Usage:
 --install links build/Ukrainify into the Mods folder next to the game's Data
 (since 1.7.5041 that is RimWorld.app/Mods on macOS).
 """
+import re
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -52,8 +53,25 @@ def shipped_forms(forms_row, source_row, unreviewed):
         return None
 
 
+RULE = re.compile(r'^\s*\w+(?:\([^)]*\))?\s*->')
+
+
+def list_items(text):
+    """the items of a list; in a list of rules a line without "keyword->" goes on with the rule before it"""
+    lines = text.split('\n')
+    if not any(map(RULE.match, lines)):
+        return [line for line in lines if line.strip()]
+    items = []
+    for line in lines:
+        if RULE.match(line) or not items:
+            items.append(line)
+        else:
+            items[-1] += '\n' + line
+    return [item.rstrip('\n') for item in items if item.strip()]
+
+
 def build_set(texts, source, unreviewed):
-    keyed, defs, lists, case, genders, words, plurals = {}, [], [], {}, {}, {}, {}
+    keyed, defs, lists, case, genders, words, plurals, plural_case = {}, [], [], {}, {}, {}, {}, {}
     list_parts = {}  # list key -> {part number: items}, for lists split by extract.split_long_lists
     for key in sorted(texts):
         if key.endswith('=forms'):
@@ -71,6 +89,7 @@ def build_set(texts, source, unreviewed):
             case[name] = singular
             if plural:
                 plurals[name] = plural[:2]
+                plural_case[plural[0].lower()] = plural
             labels = genders.setdefault(GENDER_FILES[gender], [])
             if name not in labels:
                 labels.append(name)
@@ -82,20 +101,22 @@ def build_set(texts, source, unreviewed):
             continue
         def_type, path = parts[2], parts[3]
         if src.get('kind') == 'list':
-            items = [item for item in row['uk'].split('\n') if item.strip()]
+            items = row['uk']
             if '#' in path:
                 base, n = path.rsplit('#', 1)
                 parts_of = list_parts.setdefault((parts[0], def_type, base), {})
                 parts_of[int(n)] = items
             else:
-                lists.append((def_type, path, items))
+                lists.append((def_type, path, list_items(items)))
             continue
         defs.append((def_type, path, row['uk']))
     for (set_id, def_type, base), got in sorted(list_parts.items()):
         prefix = '%s|def|%s|%s#' % (set_id, def_type, base)
         expected = sum(1 for k in source if k.startswith(prefix))
         if expected and len(got) == expected:
-            lists.append((def_type, base, [item for n in sorted(got) for item in got[n]]))
+            lists.append((def_type, base, list_items('\n'.join(got[n] for n in sorted(got)))))
+    for singular, forms in plural_case.items():
+        case.setdefault(singular, forms)
     return Built(keyed, defs, lists, case, genders, word_lists(words, source), plurals)
 
 

@@ -32,6 +32,9 @@ class SayTest(unittest.TestCase):
     def test_higher_priority_first(self):
         self.assertEqual(self.say(['r(priority=-10)->запасне', 'r->головне']), 'Головне')
 
+    def test_rule_of_several_lines(self):
+        self.assertEqual(self.say(['r->Товар:', '[x]', '', 'x->сіль']), 'Товар:\nСіль')
+
     def test_capital_mark(self):
         self.assertEqual(self.say(['r->океан ↑[x]', 'x->↑нотгалла']), 'Океан Нотгалла')
 

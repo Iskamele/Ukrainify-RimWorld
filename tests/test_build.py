@@ -85,6 +85,23 @@ class BuildTest(unittest.TestCase):
         built = build.build_set(TEXTS, SOURCE, unreviewed=False)
         self.assertIn(('ResearchProjectDef', 'Ship.rules.rulesStrings', ['a->б', 'c->г']), built.lists)
 
+    def test_a_rule_of_several_lines_stays_one_item(self):
+        source = {'core|def|QuestScriptDef|T.rules#1': {'src': 'a', 'en': 'a->x:\n  [y]\n\nEnd.\nb->z', 'kind': 'list'},
+                  'core|def|QuestScriptDef|T.rules#2': {'src': 'b', 'en': 'tail\nc(p=2)->w', 'kind': 'list'}}
+        texts = {'core|def|QuestScriptDef|T.rules#1': {'src': 'a', 'status': 'ai', 'uk': 'a->ікс:\n  [y]\n\nКінець.\nb->зет'},
+                 'core|def|QuestScriptDef|T.rules#2': {'src': 'b', 'status': 'ai', 'uk': 'хвіст\nc(p=2)->дубль-ве'}}
+        self.assertEqual(build.build_set(texts, source, unreviewed=True).lists,
+                         [('QuestScriptDef', 'T.rules', ['a->ікс:\n  [y]\n\nКінець.', 'b->зет\nхвіст', 'c(p=2)->дубль-ве'])])
+
+    def test_a_plain_list_is_cut_at_every_line(self):
+        self.assertEqual(build.list_items('перша порада\n\nдруга порада'), ['перша порада', 'друга порада'])
+
+    def test_plural_declined_too(self):
+        texts = {'core|def|ThingDef|Beer.label': {'src': 'l', 'status': 'ai', 'uk': 'свиня'},
+                 'core|def|ThingDef|Beer.label=forms': {'src': 'l', 'status': 'ai', 'uk':
+                     'ж: свиня; свині; свині; свиню; свинею; свині | свині; свиней; свиням; свиней; свинями; свинях'}}
+        self.assertEqual(build.build_set(texts, SOURCE, unreviewed=True).case['свині'][1], 'свиней')
+
     def test_plural_forms_shipped(self):
         texts = {'core|def|ThingDef|Beer.label': {'src': 'l', 'status': 'ai', 'uk': 'граната'},
                  'core|def|ThingDef|Beer.label=forms': {'src': 'l', 'status': 'ai', 'uk':
