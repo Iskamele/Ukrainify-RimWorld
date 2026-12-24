@@ -119,10 +119,9 @@ namespace Ukrainify
                     || LanguageDatabase.activeLanguage?.folderName.StartsWith(SetSelector.UkrainianPrefix, StringComparison.Ordinal) != true)
                     return true;
                 foreach (var data in applied)
-                    if (data.Plurals.TryGetValue(str.ToLowerInvariant(), out var plural))
+                    if (data.Pluralize(str, count) is string plural)
                     {
-                        var form = SetData.ForCount(str, plural, count);
-                        __result = char.IsUpper(str[0]) ? form.CapitalizeFirst() : form;
+                        __result = plural;
                         return false;
                     }
                 return true;

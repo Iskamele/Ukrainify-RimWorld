@@ -63,6 +63,15 @@ public class SetDataTests : IDisposable
     public void test_form_for_a_number(int count, string expected) =>
         Assert.Equal(expected, SetData.ForCount("граната", new[] { "гранати", "гранат" }, count));
 
+    [Theory]
+    [InlineData("граната", "гранати")]
+    [InlineData("Граната", "Гранати")]
+    [InlineData("Ерун-граната", "Ерун-гранати")]
+    [InlineData("Ерун-невідоме", null)]
+    [InlineData("невідоме", null)]
+    public void test_plural_of_a_word_or_of_its_last_part(string word, string expected) =>
+        Assert.Equal(expected, SetData.Load(dir).Pluralize(word, -1));
+
     [Fact]
     public void test_line_breaks_become_real()
     {

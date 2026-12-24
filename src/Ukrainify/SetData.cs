@@ -40,6 +40,20 @@ namespace Ukrainify
             return plural[1];
         }
 
+        /// <summary>null when the word is not known; of «Ерун-адепт» the last part is enough</summary>
+        public string Pluralize(string word, int count)
+        {
+            int tail = 0;
+            if (!Plurals.TryGetValue(word.ToLowerInvariant(), out var plural))
+            {
+                tail = word.LastIndexOf('-') + 1;
+                if (tail == 0 || !Plurals.TryGetValue(word.Substring(tail).ToLowerInvariant(), out plural)) return null;
+            }
+            var form = ForCount(word.Substring(tail), plural, count);
+            if (tail < word.Length && char.IsUpper(word[tail])) form = char.ToUpperInvariant(form[0]) + form.Substring(1);
+            return word.Substring(0, tail) + form;
+        }
+
         public static SetData Load(string dir)
         {
             var data = new SetData();

@@ -147,7 +147,8 @@ namespace Ukrainify
                 foreach (var one in DefDatabase<RulePackDef>.AllDefsListForReading.Where(d => d.modContentPack?.PackageId == "ludeon.rimworld.anomaly" && d.defName.StartsWith("Event_")).ToList())
                     Say("r_logentry", 20, one.defName);
             }
-            foreach (var dlc in new[] { "royalty", "biotech", "odyssey", "anomaly" })
+            if (ModsConfig.IdeologyActive) Religions(300);
+            foreach (var dlc in new[] { "royalty", "biotech", "odyssey", "anomaly", "ideology" })
             {
                 var latin = GenDefDatabase.AllDefTypesWithDatabases().SelectMany(t => GenDefDatabase.GetAllDefsInDatabaseForDef(t))
                     .Where(d => d.modContentPack?.PackageId == "ludeon.rimworld." + dlc && !d.label.NullOrEmpty() && !d.label.Any(c => c >= 'А' && c <= 'ґ')).Select(d => $"{d.GetType().Name} {d.defName}={d.label}").ToList();
@@ -162,6 +163,38 @@ namespace Ukrainify
             Log.Message($"[Ukrainify] VERIFY quests, five pigs={"Прихистити 5 {lookup: {0}; Case; 1}".Formatted("свині")}");
             foreach (var topic in new[] { "приручення тварин", "те, як приручається вовк", "вовк: друг чи ворог" })
                 Log.Message($"[Ukrainify] VERIFY topic={"говорять про {lookup: {0}; Case; 3}".Formatted(topic)}");
+        }
+
+        /// <summary>
+        /// Whole religions made by the game's own generator. It numbers them through the current game,
+        /// so an empty one with an empty world is put in place for the time of the check.
+        /// </summary>
+        private static void Religions(int count)
+        {
+            var before = Current.Game;
+            int bad = 0, failed = 0;
+            try
+            {
+                Current.Game = new Game { World = new RimWorld.Planet.World { factionManager = new RimWorld.FactionManager(), ideoManager = new RimWorld.IdeoManager(), worldPawns = new RimWorld.Planet.WorldPawns(), worldObjects = new RimWorld.Planet.WorldObjectsHolder() } };
+                var faction = DefDatabase<RimWorld.FactionDef>.GetNamed("OutlanderCivil");
+                for (int n = 0; n < count; n++)
+                {
+                    try
+                    {
+                        var ideo = RimWorld.IdeoGenerator.GenerateIdeo(new RimWorld.IdeoGenerationParms(faction));
+                        var names = $"{ideo.name} | {ideo.adjective} | {ideo.memberName}, {ideo.MemberNamePlural} | {ideo.leaderTitleMale} | " +
+                            string.Join("; ", ideo.PreceptsListForReading.Where(x => x is RimWorld.Precept_Ritual || x is RimWorld.Precept_Role || x is RimWorld.Precept_Building || x is RimWorld.Precept_Relic).Select(x => x.Label).Distinct());
+                        var text = ideo.description + names;
+                        // people in the stories keep their Latin names
+                        bool latin = names.StripTags().Any(c => c >= 'a' && c <= 'z');
+                        if (latin || text.IndexOfAny(new[] { '[', ']', '{', '}', '↑' }) >= 0 || text.Contains("ERR") || text.Contains("uk_")) { bad++; if (bad <= 10) Log.Message($"[Ukrainify] VERIFY religion BAD: {names} || {ideo.description}"); }
+                        if (n < 25) { Log.Message($"[Ukrainify] VERIFY religion names: {names}"); Log.Message($"[Ukrainify] VERIFY religion story: {string.Join("+", ideo.memes.Select(x => x.defName))}: {ideo.description.Replace("\n", " ")}"); }
+                    }
+                    catch (System.Exception e) { failed++; if (failed <= 2) Log.Message($"[Ukrainify] VERIFY religion failed: {e}"); }
+                }
+            }
+            finally { Current.Game = before; }
+            Log.Message($"[Ukrainify] VERIFY religions: {count}, BAD {bad}, failed {failed}");
         }
 
         /// <summary>

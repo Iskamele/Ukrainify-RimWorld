@@ -58,6 +58,11 @@ class PackTest(unittest.TestCase):
             'symbolPack.wholeNameSymbols.0.symbol')}
         self.assertEqual(len(pack.group(source, {}, ['GeneDef'], False)), 4)
 
+    def test_symbols_of_a_meme_with_the_same_english_are_apart(self):
+        row = {'src': 'a', 'en': 'cannibal', 'kind': 'text', 'context': 'MemeDef'}
+        source = {'ideology|def|MemeDef|Cannibal.symbolPacks.0.' + field: row for field in ('adjective', 'member', 'theme', 'ideoName')}
+        self.assertEqual(len(pack.group(source, {}, ['MemeDef'], False)), 4)
+
     def test_female_with_the_same_english_is_apart(self):
         items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:title'], names=False)
         self.assertEqual([[k.rsplit('.', 1)[-1] for k in i['keys']] for i in items],
