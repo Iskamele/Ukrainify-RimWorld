@@ -43,10 +43,11 @@ def group(source, texts, contexts, names):
     for key in sorted(source):
         row = source[key]
         if row['context'] in contexts and is_name(key) == names and key not in texts and row['en'].strip():
-            items.setdefault((row['en'], row['kind'] == 'list'), []).append(key)
+            plural = key.rsplit('.', 1)[-1].endswith('Plural')  # deer, deer
+            items.setdefault((row['en'], row['kind'] == 'list', plural), []).append(key)
     return [{'n': str(n), 'en': en, 'keys': keys, 'name': names, 'forms': names and any(map(rw.needs_forms, keys)),
              'kind': 'list' if is_list else 'text'}
-            for n, ((en, is_list), keys) in enumerate(items.items(), 1)]
+            for n, ((en, is_list, _plural), keys) in enumerate(items.items(), 1)]
 
 
 def occurs(word, corpus):

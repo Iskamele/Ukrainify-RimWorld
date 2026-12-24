@@ -41,6 +41,11 @@ class PackTest(unittest.TestCase):
         self.assertEqual(len(pack.lint(items, dict(good, **{'1': ('башка', FORMS)}))), 1)   # other nominative
         self.assertEqual(len(pack.lint(items, dict(good, **{'9': ('зайве', '')}))), 1)      # unknown number
 
+    def test_plural_with_the_same_english_is_apart(self):
+        source = {'core|def|PawnKindDef|Deer.label': {'src': 'a', 'en': 'deer', 'kind': 'label', 'context': 'PawnKindDef'},
+                  'core|def|PawnKindDef|Deer.labelPlural': {'src': 'a', 'en': 'deer', 'kind': 'label', 'context': 'PawnKindDef'}}
+        self.assertEqual(len(pack.group(source, {}, ['PawnKindDef'], names=True)), 2)
+
     def test_phrase_name_needs_no_forms(self):
         source = {'core|def|ThoughtDef|A.stages.a.label': {'src': 'a', 'en': 'ate raw food', 'kind': 'label', 'context': 'ThoughtDef'}}
         items = pack.group(source, {}, ['ThoughtDef'], names=True)
