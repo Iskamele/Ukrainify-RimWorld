@@ -104,6 +104,11 @@ def make_game(root: Path) -> Path:
     (core / 'Defs' / 'Things.xml').write_text(DEFS, encoding='utf-8')
     (core / 'Languages' / 'English' / 'Keyed').mkdir(parents=True)
     (core / 'Languages' / 'English' / 'Keyed' / 'Alerts.xml').write_text(KEYED_EN, encoding='utf-8')
+    strings = core / 'Languages' / 'English' / 'Strings'
+    for name, text in (('Words/Nouns/Animals', '\ufeffcat\nwolf\ncat\n\n// note\n'), ('Words/Adjectives/Large', 'huge\n'),
+                       ('Words/Misc/Numbers_SmallRoman', 'I\nII\n'), ('Names/Animal_Male', 'Abel\nAjax\nAbel\n')):
+        (strings / name).parent.mkdir(parents=True, exist_ok=True)
+        (strings / (name + '.txt')).write_text(text, encoding='utf-8')
     with tarfile.open(core / 'Languages' / 'Ukrainian (Українська).tar', 'w') as tar:
         add(tar, 'Keyed/Alerts.xml', UK_KEYED)
         add(tar, 'DefInjected/ThingDef/Drinks.xml', UK_THINGS)
@@ -180,6 +185,18 @@ class ExtractTest(unittest.TestCase):
             defs, 'ThingDef', 'Tank.comps.CompMechGestatorTank.triggeredMessage'), 'Emerged.')
         self.assertEqual(extract.resolve_def_path(
             defs, 'ThingDef', 'Tank.comps.HediffComp_GetsPermanent.permanentLabel'), 'scar')
+
+    def test_words_one_row_each_with_their_weight(self):
+        cat = self.core['core|str|Words/Nouns/Animals|cat']
+        self.assertEqual((cat['en'], cat['kind'], cat['context'], cat['weight']), ('cat', 'label', 'Words/Nouns/Animals', '2'))
+        self.assertEqual(self.core['core|str|Words/Nouns/Animals|wolf']['weight'], '1')
+        self.assertEqual(self.core['core|str|Words/Adjectives/Large|huge']['kind'], 'text')
+        self.assertFalse([k for k in self.core if 'note' in k or k.endswith('|')])
+
+    def test_names_are_a_list_and_roman_numerals_are_left(self):
+        names = self.core['core|str|Names/Animal_Male']
+        self.assertEqual((names['en'], names['kind']), ('Abel\nAjax\nAbel', 'list'))
+        self.assertFalse([k for k in self.core if 'Roman' in k])
 
     def test_every_backstory_gets_female_titles(self):
         row = {'src': 'a', 'en': 'blacksmith', 'en_from': 'source', 'kind': 'text', 'context': 'BackstoryDef'}

@@ -9,8 +9,10 @@ not resolve, the tar's <!-- EN: ... --> comment is used and the row says so
 (en_from=comment). Female backstory titles missing from the tar are added with
 the English of the masculine ones (en_from=derived). The official Ukrainian text itself is never read.
 
+Word lists (Languages/English/Strings) are added by word_lists().
+
 Output, one file per set: local/source/<set>.tsv with the columns
-key, src, en, en_from, kind, context. kind is keyed, label, text or list
+key, src, en, en_from, kind, context, weight. kind is keyed, label, text or list
 (a full-list injection such as rulesStrings, items joined by line breaks).
 
 Usage:
@@ -25,7 +27,7 @@ from pathlib import Path
 
 import rw
 
-COLUMNS = ['src', 'en', 'en_from', 'kind', 'context']
+COLUMNS = ['src', 'en', 'en_from', 'kind', 'context', 'weight']
 LABEL_FIELDS = {'label', 'labelShort', 'labelPlural', 'labelNoun', 'pawnLabel',
                 'labelMale', 'labelFemale', 'labelFemalePlural', 'labelMalePlural',
                 'customLabel', 'pawnsPlural', 'pawnSingular'}
@@ -252,6 +254,34 @@ def extract_set(set_id, data_dir):
                     continue
                 rows[full] = {'src': rw.fingerprint(en), 'en': en, 'en_from': en_from,
                               'kind': kind, 'context': context}
+    rows.update(word_lists(set_id, folder))
+    return rows
+
+
+LEFT_STRINGS = {'Words/Misc/Numbers_SmallRoman'}
+
+
+def word_lists(set_id, folder):
+    """rows of the word lists the game's grammar draws from: Languages/English/Strings
+
+    A word of Words/ is a row of its own, <set>|str|<file>|<word>, and weight says how
+    many times the file repeats it (that makes it more frequent); nouns need case
+    forms. Names, syllables and invented words go as one list per file.
+    """
+    top, rows = folder / 'Languages' / 'English' / 'Strings', {}
+    for path in sorted(top.rglob('*.txt')):
+        name = path.relative_to(top).with_suffix('').as_posix()
+        lines = [line.strip() for line in path.read_text(encoding='utf-8-sig').splitlines()]
+        lines = [line for line in lines if line and not line.startswith('//')]
+        if not lines or name in LEFT_STRINGS:
+            continue
+        row = lambda en, kind: {'src': rw.fingerprint(en), 'en': en, 'en_from': 'source', 'kind': kind, 'context': name}
+        if name.startswith('Words/') and not name.startswith('Words/Foreign/'):
+            kind = 'label' if name.startswith('Words/Nouns/') else 'text'
+            for word in dict.fromkeys(lines):
+                rows['%s|str|%s|%s' % (set_id, name, word)] = dict(row(word, kind), weight=str(lines.count(word)))
+        else:
+            rows['%s|str|%s' % (set_id, name)] = row('\n'.join(lines), 'list')
     return rows
 
 

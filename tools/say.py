@@ -6,7 +6,8 @@
 The defs (RulePackDef, or TaleDef:Name) with everything they include. Rules come from the answers
 given, then translation/texts, then the English of the game, so a half translated
 pack shows English pieces. Symbols the game fills in (names, weapons, body parts)
-come from CONSTANTS; -c changes or adds one. A symbol nobody defines is shown as ‹symbol›.
+come from CONSTANTS; -c changes or adds one. Word lists ([Animal], [SylE]) come from
+the answers and texts too, and from CONSTANTS while nobody has translated them. A symbol nobody defines is shown as ‹symbol›.
 
     say.py Maneuver_Slash_MeleeHit,Damage_Cut
     say.py ArtDescription_Sculpture,ArtDescriptionRoot_HasTale,ArtDescriptionUtility_Global,GlobalUtility,TaleDef:Drunk r_art_description
@@ -132,6 +133,11 @@ def load_rules(names, answers):
         for item in pack.full(pack_path):
             for key in item['keys'] if item['n'] in answer else ():
                 texts[key] = answer[item['n']][0]
+    lists = {}
+    for key in source:
+        parts = key.split('|')
+        if parts[1] == 'str' and key in texts:
+            lists.setdefault(parts[2].partition('#')[0], []).extend(texts[key].split('\n'))
     rules, seen, queue = [], set(), list(names)
     while queue:
         name = queue.pop(0)
@@ -144,6 +150,9 @@ def load_rules(names, answers):
         if node is None:
             sys.exit('no such def: %s' % name)
         queue += [(li.text or '').strip() for li in node.findall('./include/li') + node.findall('./rulePack/include/li')]
+        for li in node.findall('./rulePack/rulesFiles/li'):
+            keyword, _, name = (li.text or '').partition('->')
+            rules += ['%s->%s' % (keyword, word) for word in lists.get(name.strip(), []) if word.strip()]
         prefix = 'core|def|%s|%s.rulePack.rulesStrings' % (def_type, def_name)
         parts = [k for k in source if k == prefix or k.startswith(prefix + '#')]
         for key in sorted(parts, key=lambda k: int(k.partition('#')[2] or 0)):
@@ -151,9 +160,13 @@ def load_rules(names, answers):
     return parse(rules)
 
 
-def case_table():
+def case_table(answers=()):
     _source, texts = pack.load('core')
     table = {}
+    for pack_path, answer_path in answers:
+        for uk, forms in pack.read_answer(answer_path).values():
+            if forms:
+                table[uk.lower()] = [f.strip() for f in forms.split(':', 1)[1].split('|')[0].split(';')]
     for key, row in texts.items():
         if key.endswith('=forms') and key[:-6] in texts:
             table[texts[key[:-6]]['uk'].lower()] = [f.strip() for f in row['uk'].split(':', 1)[1].split('|')[0].split(';')]
@@ -177,7 +190,7 @@ def main():
         sys.exit(__doc__)
     rules = load_rules(plain[0].split(','), answers)
     keyword = plain[1] if len(plain) > 1 else 'r_logentry'
-    grammar = Grammar(rules, constants, case_table(), random.Random())
+    grammar = Grammar(rules, constants, case_table(answers), random.Random())
     for text in dict.fromkeys(grammar.say(keyword) for _ in range(count)):
         print('-', text)
     return 0

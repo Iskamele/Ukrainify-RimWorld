@@ -66,6 +66,14 @@ class PackTest(unittest.TestCase):
         items = pack.group(source, {}, ['RulePackDef@Combat_', 'RulePackDef@Damage_'], names=False)
         self.assertEqual([i['en'] for i in items], ['r->Combat_Hit', 'r->Damage_Cut'])
 
+    def test_word_list_is_a_context(self):
+        source = {'core|str|Words/Nouns/Animals|cat': {'src': 'a', 'en': 'cat', 'kind': 'label', 'context': 'Words/Nouns/Animals'},
+                  'core|str|Words/Adjectives/Large|huge': {'src': 'a', 'en': 'huge', 'kind': 'text', 'context': 'Words/Adjectives/Large'}}
+        nouns = pack.group(source, {}, ['Words/Nouns/Animals'], names=True)
+        self.assertEqual([(i['en'], i['forms']) for i in nouns], [('cat', True)])
+        self.assertEqual(pack.siblings(nouns[0], source, {}), {})
+        self.assertEqual(len(pack.group(source, {}, ['Words/Adjectives/Large'], names=False)), 1)
+
     def test_titles_show_the_start_of_the_description_once(self):
         items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:title'], names=False)
         self.assertEqual([pack.siblings(i, self.BACKSTORY, {}) for i in items],

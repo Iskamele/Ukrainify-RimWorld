@@ -9,7 +9,7 @@
         to fields: BackstoryDef:title takes title, titleShort and their female
         ones. A title shows the start of its description (`about`), a description
         its translated titles (`title`). RulePackDef@Combat_ takes the defs whose
-        names start so.
+        names start so. A word list is a context too: Words/Nouns/Animals.
 
     pack.py lint <pack.json> <answer.tsv>
         The answer: n<TAB>translation[<TAB>forms], line breaks as in the pack.
@@ -38,7 +38,7 @@ GLOSSARY = rw.TRANSLATION / 'glossary' / 'prima.json'
 
 
 def is_name(key):
-    return '|def|' in key and key.rsplit('.', 1)[-1] in NAME_FIELDS
+    return ('|def|' in key and key.rsplit('.', 1)[-1] in NAME_FIELDS) or '|str|Words/Nouns/' in key
 
 
 def wanted(key, context, contexts):
@@ -67,7 +67,7 @@ def group(source, texts, contexts, names):
 
 def siblings(item, source, texts):
     """what the translator of a backstory has to see besides the string itself"""
-    base, field = item['keys'][0].rsplit('.', 1)
+    base, _, field = item['keys'][0].rpartition('.')
     if field == 'title' and base + '.description' in source:
         return {'about': source[base + '.description']['en'][:250]}
     if field == 'description':

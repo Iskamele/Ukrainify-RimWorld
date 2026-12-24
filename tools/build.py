@@ -5,6 +5,7 @@ For each set: build/Ukrainify/Sets/<set>/ with
     set.xml          packageId and counts
     Keyed.xml        <li k="Key">text</li>
     DefInjected.xml  <li t="DefType" p="path">text</li>, full lists as <li ...><v>item</v>...</li>
+    Strings.xml      <li f="Words/Nouns/Animals"><v>word</v>...</li>: word lists, each only when complete
     Case.txt         label;n;g;d;a;i;l   (the game's Case lookup table)
     Gender/<Male|Female|Neuter|Plural>.txt   one label per line
 
@@ -31,7 +32,7 @@ import rw
 OUT = rw.ROOT / 'build' / 'Ukrainify'
 GENDER_FILES = {'ч': 'Male', 'ж': 'Female', 'с': 'Neuter', 'мн': 'Plural'}
 
-Built = namedtuple('Built', 'keyed defs lists case genders')
+Built = namedtuple('Built', 'keyed defs lists case genders strings')
 
 
 def ships(row, source_row, unreviewed):
@@ -52,7 +53,7 @@ def shipped_forms(forms_row, source_row, unreviewed):
 
 
 def build_set(texts, source, unreviewed):
-    keyed, defs, lists, case, genders = {}, [], [], {}, {}
+    keyed, defs, lists, case, genders, words = {}, [], [], {}, {}, {}
     list_parts = {}  # list key -> {part number: items}, for lists split by extract.split_long_lists
     for key in sorted(texts):
         if key.endswith('=forms'):
@@ -71,6 +72,9 @@ def build_set(texts, source, unreviewed):
             labels = genders.setdefault(GENDER_FILES[gender], [])
             if name not in labels:
                 labels.append(name)
+        if parts[1] == 'str':
+            words[key] = row['uk']
+            continue
         if parts[1] == 'keyed':
             keyed[parts[2]] = row['uk']
             continue
@@ -90,7 +94,24 @@ def build_set(texts, source, unreviewed):
         expected = sum(1 for k in source if k.startswith(prefix))
         if expected and len(got) == expected:
             lists.append((def_type, base, [item for n in sorted(got) for item in got[n]]))
-    return Built(keyed, defs, lists, case, genders)
+    return Built(keyed, defs, lists, case, genders, word_lists(words, source))
+
+
+def word_lists(words, source):
+    """{file: words} of the files translated completely; a mix with the official ones helps nobody"""
+    files = {}
+    for key in source:
+        parts = key.split('|')
+        if parts[1] == 'str':
+            files.setdefault(parts[2].partition('#')[0], []).append(key)
+    out = {}
+    for name, keys in files.items():
+        if not all(key in words for key in keys):
+            continue
+        keys.sort(key=lambda k: int(k.partition('#')[2] or 0) if source[k]['kind'] == 'list' else 0)
+        out[name] = [word.strip() for key in keys for _ in range(int(source[key].get('weight') or 1))
+                     for word in words[key].split('\n') if word.strip()]
+    return out
 
 
 def write_xml(root, path):
@@ -120,6 +141,12 @@ def write_set(out, set_id, built):
         for item in items:
             ET.SubElement(li, 'v').text = item
     write_xml(defs, out / 'DefInjected.xml')
+    strings = ET.Element('Strings')
+    for name in sorted(built.strings):
+        li = ET.SubElement(strings, 'li', f=name)
+        for word in built.strings[name]:
+            ET.SubElement(li, 'v').text = word
+    write_xml(strings, out / 'Strings.xml')
     with open(out / 'Case.txt', 'w', encoding='utf-8') as f:
         for label in sorted(built.case):
             f.write(';'.join([label] + built.case[label]) + '\n')
@@ -155,8 +182,9 @@ def main():
         source = rw.read_tsv(rw.LOCAL / 'source' / ('%s.tsv' % set_id))
         built = build_set(rw.read_tsv(texts_path), source, unreviewed)
         write_set(OUT / 'Sets' / set_id, set_id, built)
-        print('%-9s keyed %5d  defs %5d  lists %4d  labels %4d'
-              % (set_id, len(built.keyed), len(built.defs), len(built.lists), len(built.case)))
+        print('%-9s keyed %5d  defs %5d  lists %4d  labels %4d  word lists %3d'
+              % (set_id, len(built.keyed), len(built.defs), len(built.lists), len(built.case),
+                 len(built.strings)))
     if '--install' in sys.argv:
         install()
     return 0

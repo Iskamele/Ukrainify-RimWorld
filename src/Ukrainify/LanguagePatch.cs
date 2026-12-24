@@ -32,6 +32,7 @@ namespace Ukrainify
                         var data = SetData.Load(UkrainifyMod.SetDir(id));
                         ApplyKeyed(__instance, data);
                         ApplyDefs(__instance, data);
+                        foreach (var list in data.Strings) __instance.stringFiles[list.Key] = list.Value;
                         // Now, for labels the game generates before the second patch (recipes, meat, corpses).
                         ApplyWordInfo(__instance, data);
                         applied.Add(data);

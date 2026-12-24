@@ -17,6 +17,9 @@ namespace Ukrainify
         /// <summary>label (lower case) → Male, Female, Neuter or Plural</summary>
         public Dictionary<string, string> Genders { get; } = new Dictionary<string, string>();
 
+        /// <summary>word list the grammar draws from (Words/Nouns/Animals) → its words</summary>
+        public Dictionary<string, List<string>> Strings { get; } = new Dictionary<string, List<string>>();
+
         public static readonly string[] GenderNames = { "Male", "Female", "Neuter", "Plural" };
 
         /// <summary>the two characters \n become a line break, as the game does when it reads language files</summary>
@@ -41,6 +44,11 @@ namespace Ukrainify
                     else
                         data.Defs.Add((type, path, Unescape(li.Value)));
                 }
+
+            var strings = Path.Combine(dir, "Strings.xml");
+            if (File.Exists(strings))
+                foreach (var li in XDocument.Load(strings).Root.Elements("li"))
+                    data.Strings[(string)li.Attribute("f")] = li.Elements("v").Select(v => v.Value).ToList();
 
             var casePath = Path.Combine(dir, "Case.txt");
             if (File.Exists(casePath))

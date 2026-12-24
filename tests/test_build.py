@@ -85,6 +85,37 @@ class BuildTest(unittest.TestCase):
         built = build.build_set(TEXTS, SOURCE, unreviewed=False)
         self.assertIn(('ResearchProjectDef', 'Ship.rules.rulesStrings', ['a->б', 'c->г']), built.lists)
 
+    WORDS = {'core|str|Words/Nouns/Animals|cat': {'src': 'c', 'en': 'cat', 'kind': 'label', 'weight': '2'},
+             'core|str|Words/Nouns/Animals|wolf': {'src': 'w', 'en': 'wolf', 'kind': 'label', 'weight': '1'},
+             'core|str|Names/Animal_Male#1': {'src': 'n1', 'en': 'Abel', 'kind': 'list'},
+             'core|str|Names/Animal_Male#2': {'src': 'n2', 'en': 'Ajax', 'kind': 'list'}}
+    CAT = {'core|str|Words/Nouns/Animals|cat': {'src': 'c', 'status': 'ai', 'uk': 'кіт'},
+           'core|str|Words/Nouns/Animals|cat=forms': {'src': 'c', 'status': 'ai', 'uk': 'ч: кіт; кота; коту; кота; котом; коті'}}
+    WOLF = {'core|str|Words/Nouns/Animals|wolf': {'src': 'w', 'status': 'ai', 'uk': 'вовк'},
+            'core|str|Words/Nouns/Animals|wolf=forms': {'src': 'w', 'status': 'ai', 'uk': 'ч: вовк; вовка; вовку; вовка; вовком; вовку'}}
+
+    def test_word_list_with_weights_and_cases(self):
+        built = build.build_set(dict(self.CAT, **self.WOLF), self.WORDS, unreviewed=True)
+        self.assertEqual(built.strings, {'Words/Nouns/Animals': ['кіт', 'кіт', 'вовк']})
+        self.assertEqual(built.case['вовк'][1], 'вовка')
+
+    def test_incomplete_word_list_stays_official(self):
+        self.assertEqual(build.build_set(self.CAT, self.WORDS, unreviewed=True).strings, {})
+
+    def test_names_joined_from_parts(self):
+        texts = {'core|str|Names/Animal_Male#%d' % n: {'src': 'n%d' % n, 'status': 'ai', 'uk': uk}
+                 for n, uk in ((1, 'Авель\nАдам'), (2, 'Аякс'))}
+        self.assertEqual(build.build_set(texts, self.WORDS, unreviewed=True).strings, {'Names/Animal_Male': ['Авель', 'Адам', 'Аякс']})
+        del texts['core|str|Names/Animal_Male#2']
+        self.assertEqual(build.build_set(texts, self.WORDS, unreviewed=True).strings, {})
+
+    def test_strings_written(self):
+        built = build.build_set(dict(self.CAT, **self.WOLF), self.WORDS, unreviewed=True)
+        with tempfile.TemporaryDirectory() as d:
+            build.write_set(Path(d) / 'core', 'core', built)
+            li = ET.parse(Path(d) / 'core' / 'Strings.xml').getroot().find('li')
+            self.assertEqual((li.get('f'), [v.text for v in li]), ('Words/Nouns/Animals', ['кіт', 'кіт', 'вовк']))
+
     def test_written_files(self):
         built = build.build_set(TEXTS, SOURCE, unreviewed=False)
         with tempfile.TemporaryDirectory() as d:

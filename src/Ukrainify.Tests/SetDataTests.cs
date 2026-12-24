@@ -15,6 +15,8 @@ public class SetDataTests : IDisposable
             "<li t=\"ThingDef\" p=\"Beer.description\">А\\n\\nБ</li>" +
             "<li t=\"ResearchProjectDef\" p=\"Ship.rules.rulesStrings\"><v>a-&gt;б</v><v>c-&gt;г</v></li>" +
             "</DefInjected>");
+        File.WriteAllText(Path.Combine(dir, "Strings.xml"),
+            "<?xml version='1.0' encoding='utf-8'?>\n<Strings><li f=\"Words/Nouns/Animals\"><v>кіт</v><v>кіт</v><v>вовк</v></li></Strings>");
         File.WriteAllText(Path.Combine(dir, "Case.txt"), "пиво;пиво;пива;пиву;пиво;пивом;пиві\n");
         Directory.CreateDirectory(Path.Combine(dir, "Gender"));
         File.WriteAllText(Path.Combine(dir, "Gender", "Neuter.txt"), "пиво\n");
@@ -36,6 +38,12 @@ public class SetDataTests : IDisposable
     }
 
     [Fact]
+    public void test_word_lists()
+    {
+        Assert.Equal(new[] { "кіт", "кіт", "вовк" }, SetData.Load(dir).Strings["Words/Nouns/Animals"]);
+    }
+
+    [Fact]
     public void test_line_breaks_become_real()
     {
         var data = SetData.Load(dir);
@@ -51,6 +59,7 @@ public class SetDataTests : IDisposable
         Assert.Empty(data.Keyed);
         Assert.Empty(data.Defs);
         Assert.Empty(data.Case);
+        Assert.Empty(data.Strings);
         Directory.Delete(empty);
     }
 }
