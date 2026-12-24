@@ -22,6 +22,12 @@ namespace Ukrainify
             request.Rules.Add(new Verse.Grammar.Rule_String("part->ліва стопа"));
             request.Rules.Add(new Verse.Grammar.Rule_String("target->голова"));
             Log.Message($"[Ukrainify] VERIFY grammar={Verse.Grammar.GrammarResolver.Resolve("r_root", request)}");
+            var refuel = DefDatabase<RimWorld.WorkGiverDef>.GetNamedSilentFail("Refuel");
+            Log.Message($"[Ukrainify] VERIFY work={"PrioritizeGeneric".Translate(refuel.gerund, "генератор")}");
+            Log.Message($"[Ukrainify] VERIFY plurals={string.Join(", ", new[] { "Bison", "Deer", "Husky" }.Select(k => PawnKindDef.Named(k).labelPlural))}");
+            Log.Message($"[Ukrainify] VERIFY relation={"почуття до {lookup: {0}; Case; 1} {1}".Formatted("дружина", "Марія")}");
+            Log.Message($"[Ukrainify] VERIFY stage={HediffDef.Named("Flu").label}: {string.Join(", ", HediffDef.Named("Flu").stages.Select(x => x.label))}; {RimWorld.BodyDefOf.Human.AllParts.Count} parts, {string.Join(", ", RimWorld.BodyDefOf.Human.AllParts.Skip(20).Take(5).Select(x => x.Label))}");
+            Log.Message($"[Ukrainify] VERIFY rules={DefDatabase<RimWorld.InteractionDef>.GetNamedSilentFail("Chitchat").logRulesInitiator.Rules.Count()} e.g. {DefDatabase<RimWorld.InteractionDef>.GetNamedSilentFail("Chitchat").logRulesInitiator.Rules.First()}");
             var rifle = Def("Gun_AssaultRifle");
             foreach (var text in new[] { "Переносить {lookup: TargetA; Case; 3}.", "Переносить TargetA до {lookup: TargetB; Case; 1}." })
                 try { Log.Message($"[Ukrainify] VERIFY job={Verse.AI.JobUtility.GetResolvedJobReportRaw(text, rifle.label, rifle, "довгий меч", null, "", null)}"); }
