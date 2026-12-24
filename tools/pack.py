@@ -15,6 +15,10 @@
         The answer: n<TAB>translation[<TAB>forms], line breaks as in the pack.
         Forms as in check.py. Exit 1 and a list when something is wrong.
 
+    pack.py reuse <set>
+        A batch for a DLC: strings whose English stands in the same field of the same
+        def type in core, where it has exactly one translation.
+
     pack.py batch <pack.json> <answer.tsv> ...
         The answers spread to every string, as a batch for merge.py.
 
@@ -77,6 +81,25 @@ def siblings(item, source, texts):
         titles = [texts[k]['uk'] for k in (base + '.title', base + '.titleFemale') if k in texts]
         return {'title': ' / '.join(titles)} if titles else {}
     return {}
+
+
+def reuse(source, texts, core, core_texts):
+    """batch lines for the strings core has already, in the same def type and field"""
+    place = lambda key, row: (row['en'], row['context'], row['kind'], re.split(r'[.|]', key)[-1])
+    known = {}
+    for key, row in core.items():
+        if key in core_texts:
+            known.setdefault(place(key, row), set()).add((core_texts[key]['uk'], core_texts.get(key + '=forms', {}).get('uk', '')))
+    out = []
+    for key in sorted(source):
+        found = known.get(place(key, source[key]), ())
+        if key in texts or len(found) != 1 or source[key]['context'] == 'BackstoryDef':  # a title follows its story
+            continue
+        (uk, forms), src = next(iter(found)), source[key]['src']
+        out.append('%s\t%s\t%s' % (key, rw.esc(uk), src))
+        if forms:
+            out.append('%s=forms\t%s\t%s' % (key, forms, src))
+    return out
 
 
 def occurs(word, corpus):
@@ -159,6 +182,16 @@ def load(set_id):
     return rw.read_tsv(rw.LOCAL / 'source' / ('%s.tsv' % set_id)), rw.read_tsv(texts) if texts.exists() else {}
 
 
+def load_with_core(set_id):
+    """as load, with core behind a DLC: for the names a translator has to know"""
+    source, texts = load(set_id)
+    if set_id == 'core':
+        return source, texts
+    core, core_texts = load('core')
+    # the DLC first: known_names keeps the first translation it meets
+    return {**source, **core}, {**texts, **core_texts}
+
+
 def full(pack_path):
     return json.loads(Path(pack_path).with_suffix('.full').read_text(encoding='utf-8'))
 
@@ -167,6 +200,7 @@ def main():
     args = sys.argv[1:]
     if args[:1] == ['make'] and len(args) in (5, 6):
         source, texts = load(args[1])
+        all_source, all_texts = load_with_core(args[1])
         items = group(source, texts, args[2].split(','), args[3] == 'names')
         total, parts = sum(len(i['en']) + 60 for i in items), int(args[5]) if len(args) == 6 else 1
         chunks, size = [[]], 0
@@ -178,7 +212,7 @@ def main():
             size += len(item['en']) + 60
         for n, chunk in enumerate(chunks, 1):
             name = args[4] if parts == 1 else '%s-%d' % (args[4], n)
-            write_pack(PACKS / (name + '.json'), chunk, known_names(source, texts, chunk), source, texts)
+            write_pack(PACKS / (name + '.json'), chunk, known_names(all_source, all_texts, chunk), source, texts)
         return 0
     if args[:1] == ['lint'] and len(args) == 3:
         items = full(args[1])
@@ -190,6 +224,9 @@ def main():
             items = full(pack_path)
             source, _texts = load(items[0]['keys'][0].split('|', 1)[0])
             print('\n'.join(spread(items, read_answer(answer), source)))
+        return 0
+    if args[:1] == ['reuse'] and len(args) == 2:
+        print('\n'.join(reuse(*load(args[1]), *load('core'))))
         return 0
     if args[:1] == ['fill'] and len(args) == 2:
         source, texts = load(args[1])

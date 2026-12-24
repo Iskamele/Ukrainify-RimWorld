@@ -3,13 +3,14 @@
 
     say.py <def,...> [keyword] [-n 15] [-c name=value]... [--with <pack.json> <answer.tsv>]...
 
-The defs (RulePackDef, or TaleDef:Name) with everything they include. Rules come from the answers
+The defs (RulePackDef, or TaleDef:Name, QuestScriptDef:Name) of core and the DLC with everything they include. Rules come from the answers
 given, then translation/texts, then the English of the game, so a half translated
 pack shows English pieces. Symbols the game fills in (names, weapons, body parts)
 come from CONSTANTS; -c changes or adds one. Word lists ([Animal], [SylE]) come from
 the answers and texts too, and from CONSTANTS while nobody has translated them. A symbol nobody defines is shown as ‹symbol›.
 
     say.py Maneuver_Slash_MeleeHit,Damage_Cut
+    say.py QuestScriptDef:Hospitality_Refugee questDescription
     say.py ArtDescription_Sculpture,ArtDescriptionRoot_HasTale,ArtDescriptionUtility_Global,GlobalUtility,TaleDef:Drunk r_art_description
 """
 import random
@@ -124,21 +125,31 @@ class Grammar:
         return re.sub(r'(^|[.!?]\s+)([а-яіїєґa-z])', lambda m: m[1] + m[2].upper(), text)
 
 
+def sets():
+    """[(set, source, texts)] of core and every DLC that has a source table"""
+    return [(s,) + pack.load(s) for s in rw.SETS if (rw.LOCAL / 'source' / ('%s.tsv' % s)).exists()]
+
+
 def load_rules(names, answers):
     """the rules of the defs and of all they include, translated where a translation exists"""
-    defs = extract.load_defs([rw.game_data_dir() / 'Core' / 'Defs'])
-    source, texts = pack.load('core')
-    texts = {k: r['uk'] for k, r in texts.items()}
+    data = rw.game_data_dir()
+    defs = extract.load_defs([d for d in (data / rw.DLC_FOLDER[s] / 'Defs' for s in rw.SETS) if d.is_dir()])
+    source, texts = {}, {}
+    for _set_id, set_source, set_texts in sets():
+        source.update(set_source)
+        texts.update((k, r['uk']) for k, r in set_texts.items())
     for pack_path, answer_path in answers:
         answer = pack.read_answer(answer_path)
         for item in pack.full(pack_path):
             for key in item['keys'] if item['n'] in answer else ():
                 texts[key] = answer[item['n']][0]
-    lists = {}
-    for key in source:
+    lists, rule_lists = {}, {}
+    for key, row in source.items():
         parts = key.split('|')
         if parts[1] == 'str' and key in texts:
             lists.setdefault(parts[2].partition('#')[0], []).extend(texts[key].split('\n'))
+        elif parts[1] == 'def' and row['kind'] == 'list' and not key.partition('#')[0].endswith('rulesFiles'):
+            rule_lists.setdefault((parts[2], parts[3].split('.')[0]), []).append(key)
     rules, seen, queue = [], set(), list(names)
     while queue:
         name = queue.pop(0)
@@ -150,20 +161,20 @@ def load_rules(names, answers):
         node = defs.get((def_type, def_name))
         if node is None:
             sys.exit('no such def: %s' % name)
-        queue += [(li.text or '').strip() for li in node.findall('./include/li') + node.findall('./rulePack/include/li')]
+        for li in node.iter('include'):
+            queue += [(i.text or '').strip() for i in li.findall('li')]
         for li in node.findall('./rulePack/rulesFiles/li'):
-            keyword, _, name = (li.text or '').partition('->')
-            rules += ['%s->%s' % (keyword, word) for word in lists.get(name.strip(), []) if word.strip()]
-        prefix = 'core|def|%s|%s.rulePack.rulesStrings' % (def_type, def_name)
-        parts = [k for k in source if k == prefix or k.startswith(prefix + '#')]
-        for key in sorted(parts, key=lambda k: int(k.partition('#')[2] or 0)):
+            keyword, _, file = (li.text or '').partition('->')
+            rules += ['%s->%s' % (keyword, word) for word in lists.get(file.strip(), []) if word.strip()]
+        for key in sorted(rule_lists.get((def_type, def_name), []), key=lambda k: (k.partition('#')[0], int(k.partition('#')[2] or 0))):
             rules += texts.get(key, source[key]['en']).split('\n')
     return parse(rules)
 
 
 def case_table(answers=()):
-    _source, texts = pack.load('core')
-    table = {}
+    texts, table = {}, {}
+    for _set_id, _source, set_texts in reversed(sets()):
+        texts.update(set_texts)
     for pack_path, answer_path in answers:
         for uk, forms in pack.read_answer(answer_path).values():
             if forms:

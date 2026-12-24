@@ -76,6 +76,21 @@ class PackTest(unittest.TestCase):
         self.assertEqual(pack.siblings(both, source, {}), {'files': ['Words/Nouns/Animals', 'Words/Nouns/Weapons']})
         self.assertEqual(len(pack.group(source, {}, ['Words/Adjectives/Large'], names=False)), 1)
 
+    def test_reuse_same_english_in_the_same_field(self):
+        core = {'core|def|HediffDef|Flu.label': {'src': 'f', 'en': 'flu', 'kind': 'label', 'context': 'HediffDef'},
+                'core|def|HediffDef|A.label': {'src': 'x', 'en': 'cut', 'kind': 'label', 'context': 'HediffDef'},
+                'core|def|HediffDef|B.label': {'src': 'x', 'en': 'cut', 'kind': 'label', 'context': 'HediffDef'}}
+        done = {'core|def|HediffDef|Flu.label': {'src': 'f', 'uk': 'грип'}, 'core|def|HediffDef|Flu.label=forms': {'src': 'f', 'uk': FORMS},
+                'core|def|HediffDef|A.label': {'src': 'x', 'uk': 'поріз'}, 'core|def|HediffDef|B.label': {'src': 'x', 'uk': 'різана рана'}}
+        core['core|def|BackstoryDef|Fixer1.titleShort'] = {'src': 'z', 'en': 'fixer', 'kind': 'text', 'context': 'BackstoryDef'}
+        done['core|def|BackstoryDef|Fixer1.titleShort'] = {'src': 'z', 'uk': 'ремонтник'}
+        dlc = {'royalty|def|BackstoryDef|Fixer2.titleShort': {'src': 'z', 'en': 'fixer', 'kind': 'text', 'context': 'BackstoryDef'},
+               'royalty|def|HediffDef|Flu2.label': {'src': 'f', 'en': 'flu', 'kind': 'label', 'context': 'HediffDef'},
+               'royalty|def|ThingDef|Flu3.label': {'src': 'f', 'en': 'flu', 'kind': 'label', 'context': 'ThingDef'},
+               'royalty|def|HediffDef|Cut.label': {'src': 'x', 'en': 'cut', 'kind': 'label', 'context': 'HediffDef'}}
+        self.assertEqual(pack.reuse(dlc, {}, core, done),
+                         ['royalty|def|HediffDef|Flu2.label\tгрип\tf', 'royalty|def|HediffDef|Flu2.label=forms\t%s\tf' % FORMS])
+
     def test_titles_show_the_start_of_the_description_once(self):
         items = pack.group(self.BACKSTORY, {}, ['BackstoryDef:title'], names=False)
         self.assertEqual([pack.siblings(i, self.BACKSTORY, {}) for i in items],
