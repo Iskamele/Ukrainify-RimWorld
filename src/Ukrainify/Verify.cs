@@ -58,7 +58,7 @@ namespace Ukrainify
                     var request = default(Verse.Grammar.GrammarRequest);
                     foreach (var name in packs) request.Includes.Add(DefDatabase<RulePackDef>.GetNamed(name));
                     void Set(string key, string value) => request.Rules.Add(new Verse.Grammar.Rule_String(key, value));
-                    foreach (var (who, name, he) in new[] { ("INITIATOR", "Тарас", true), ("RECIPIENT", "Марія", false), ("ORIGINALTARGET", "Остап", true), ("SUBJECT", "Марія", false), ("ANYPAWN", n % 2 == 0 ? "Тарас" : "Марія", n % 2 == 0) })
+                    foreach (var (who, name, he) in new[] { ("INITIATOR", "Тарас", true), ("RECIPIENT", "Марія", false), ("ORIGINALTARGET", "Остап", true), ("SUBJECT", "Марія", false), ("ANYPAWN", n % 2 == 0 ? "Тарас" : "Марія", n % 2 == 0), ("PAWN", n % 2 == 0 ? "Тарас" : "Марія", n % 2 == 0) })
                     {
                         Set(who + "_definite", name); Set(who + "_nameDef", name); Set(who + "_nameFull", name); Set(who + "_nameIndef", name); Set(who + "_label", name);
                         Set(who + "_gender", he ? "Male" : "Female"); request.Constants[who + "_gender"] = he ? "Male" : "Female";
@@ -94,10 +94,27 @@ namespace Ukrainify
                 Say("desc", 200, "Description_Map");
                 foreach (var pack in DefDatabase<RulePackDef>.AllDefsListForReading.Where(d => d.modContentPack?.PackageId == "ludeon.rimworld.odyssey" && d.defName.StartsWith("Namer") && d.RulesPlusIncludes.Any(r => r.keyword == "r_name")).ToList())
                     Log.Message($"[Ukrainify] VERIFY odyssey names {pack.defName}: " + string.Join("; ", Enumerable.Range(0, 5).Select(_ => RimWorld.NameGenerator.GenerateName(pack, Enumerable.Empty<string>(), false, "r_name"))));
+            }
+            if (ModsConfig.AnomalyActive)
+            {
+                Log.Message($"[Ukrainify] VERIFY ritual={"ритуал {lookup: {RITUAL_definite}; Case; 1}".Formatted(DefDatabase<RimWorld.PsychicRitualDef>.AllDefsListForReading.First(d => d.defName == "Brainwipe").Named("RITUAL"))}");
+                Say("title", 200, "Namer_Tome");
+                Say("desc", 200, "Description_Tome");
+                Say("r_root", 200, "LabyrinthRamblings");
+                Say("r_root", 40, "NamerBiosignature");
+                Say("r_art_description", 200, "ArtDescription_CubeSculpture");
+                Say("r_art_description", 200, "ArtDescription_VoidSculpture");
+                Say("r_art_name", 40, "NamerArtCubeSculpture");
+                Say("r_art_name", 40, "NamerArtVoidSculpture");
+                foreach (var one in DefDatabase<RulePackDef>.AllDefsListForReading.Where(d => d.modContentPack?.PackageId == "ludeon.rimworld.anomaly" && d.defName.StartsWith("Event_")).ToList())
+                    Say("r_logentry", 20, one.defName);
+            }
+            foreach (var dlc in new[] { "royalty", "odyssey", "anomaly" })
+            {
                 var latin = GenDefDatabase.AllDefTypesWithDatabases().SelectMany(t => GenDefDatabase.GetAllDefsInDatabaseForDef(t))
-                    .Where(d => d.modContentPack?.PackageId == "ludeon.rimworld.odyssey" && !d.label.NullOrEmpty() && !d.label.Any(c => c >= 'А' && c <= 'ґ')).Select(d => $"{d.GetType().Name} {d.defName}={d.label}").ToList();
+                    .Where(d => d.modContentPack?.PackageId == "ludeon.rimworld." + dlc && !d.label.NullOrEmpty() && !d.label.Any(c => c >= 'А' && c <= 'ґ')).Select(d => $"{d.GetType().Name} {d.defName}={d.label}").ToList();
                 Log.Message("[Ukrainify] VERIFY key categories: " + string.Join("; ", DefDatabase<KeyBindingCategoryDef>.AllDefsListForReading.Where(d => d.defName.StartsWith("Architect_")).Take(4).Select(d => $"{d.label}: {d.description}")));
-                Log.Message($"[Ukrainify] VERIFY odyssey labels without Cyrillic: {latin.Count}: {string.Join(", ", latin.Take(30))}");
+                Log.Message($"[Ukrainify] VERIFY {dlc} labels without Cyrillic: {latin.Count}: {string.Join(", ", latin.Take(30))}");
             }
             var quests = DefDatabase<RimWorld.QuestScriptDef>.AllDefsListForReading;
             var lines = quests.SelectMany(q => new[] { q.questNameRules, q.questDescriptionRules, q.questDescriptionAndNameRules, q.questContentRules, q.questSubjectRules }
