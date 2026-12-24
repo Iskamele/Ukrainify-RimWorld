@@ -37,6 +37,28 @@ DLC_FOLDER = {
     'odyssey': 'Odyssey',
 }
 
+# Labels of these defs are phrases, verbs or adjectives the game shows by themselves and never
+# puts into a sentence, so they carry no case forms.
+PHRASE_DEFS = {
+    'BeardDef', 'BillRepeatModeDef', 'BillStoreModeDef', 'ColorDef', 'ConceptDef', 'DebugTabMenuDef',
+    'DesignationCategoryDef', 'DesignatorDropdownGroupDef', 'DifficultyDef', 'DrawStyleDef', 'DrugPolicyDef',
+    'ExpansionDef', 'ExpectationDef', 'GeneCategoryDef', 'GoodwillSituationDef', 'HairDef',
+    'HistoryAutoRecorderDef', 'HistoryAutoRecorderGroupDef', 'HistoryEventDef', 'IncidentDef', 'InspirationDef',
+    'IssueDef', 'KeyBindingCategoryDef', 'KeyBindingDef', 'MainButtonDef', 'MechWeightClassDef',
+    'OptionCategoryDef', 'PawnColumnDef', 'PreceptDef', 'PrisonerInteractionModeDef', 'RecipeDef', 'RecordDef',
+    'ResearchTabDef', 'RitualOutcomeEffectDef', 'RoomStatDef', 'ScenPartDef', 'ScenarioDef',
+    'SpecialThingFilterDef', 'StatCategoryDef', 'StatDef', 'StorytellerDef', 'StuffCategoryDef',
+    'StyleItemCategoryDef', 'TattooDef', 'TerrainTemplateDef', 'ThoughtDef', 'TimeAssignmentDef',
+    'TrainabilityDef', 'TraitDef', 'TransferableSorterDef', 'WeaponClassDef', 'WorkGiverDef', 'WorkTypeDef',
+}
+
+
+def needs_forms(key):
+    """whether a label must come with its case forms: nouns do, phrases and stages («помірний») do not"""
+    parts = key.split('|')
+    return len(parts) == 4 and parts[2] not in PHRASE_DEFS and '.stages.' not in parts[3]
+
+
 UKRAINIAN_PREFIX = 'Ukrainian'
 
 

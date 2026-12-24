@@ -54,6 +54,17 @@ class SetsTest(unittest.TestCase):
         self.assertEqual(rw.DLC_FOLDER['biotech'], 'Biotech')
 
 
+class NeedsFormsTest(unittest.TestCase):
+    def test_nouns_need_forms(self):
+        for key in ('core|def|ThingDef|Beer.label', 'core|def|HediffDef|Flu.label', 'odyssey|def|GeneDef|X.label'):
+            self.assertTrue(rw.needs_forms(key), key)
+
+    def test_phrases_and_stages_do_not(self):
+        for key in ('core|def|ThoughtDef|AteRaw.stages.ate_raw_food.label', 'core|def|RecipeDef|MakeWort.label',
+                    'core|def|HediffDef|Flu.stages.minor.label', 'core|def|StatDef|Mass.label'):
+            self.assertFalse(rw.needs_forms(key), key)
+
+
 class TextTest(unittest.TestCase):
     def test_fingerprint_stable(self):
         self.assertEqual(rw.fingerprint('Beer'), rw.fingerprint('Beer'))

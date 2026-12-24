@@ -62,7 +62,7 @@ def build_set(texts, source, unreviewed):
             continue
         parts = key.split('|')
         forms = shipped_forms(texts.get(key + '=forms'), src, unreviewed)
-        if src.get('kind') == 'label' and not forms:
+        if src.get('kind') == 'label' and rw.needs_forms(key) and not forms:
             continue
         if forms:
             gender, singular = forms

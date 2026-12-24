@@ -4,8 +4,8 @@
     pack.py make <set> <context,...> names|texts <name> [parts]
         local/packs/<name>[-N].json: `items` (n, en, one example key, how many
         strings share the English), `terms` (the glossary entries that occur,
-        from translation/glossary/prima.json) and, for texts, `names`: how the
-        names in them are already translated. Equal English is asked once.
+        from translation/glossary/prima.json) and `names`: how the names in them are
+        already translated. Equal English is asked once.
 
     pack.py lint <pack.json> <answer.tsv>
         The answer: n<TAB>translation[<TAB>forms], line breaks as in the pack.
@@ -44,7 +44,8 @@ def group(source, texts, contexts, names):
         row = source[key]
         if row['context'] in contexts and is_name(key) == names and key not in texts and row['en'].strip():
             items.setdefault((row['en'], row['kind'] == 'list'), []).append(key)
-    return [{'n': str(n), 'en': en, 'keys': keys, 'name': names, 'kind': 'list' if is_list else 'text'}
+    return [{'n': str(n), 'en': en, 'keys': keys, 'name': names, 'forms': names and any(map(rw.needs_forms, keys)),
+             'kind': 'list' if is_list else 'text'}
             for n, ((en, is_list), keys) in enumerate(items.items(), 1)]
 
 
@@ -73,7 +74,7 @@ def lint(items, answer):
             continue
         uk, forms = answer[n]
         problems += ['%s: %s' % (n, p) for p in check.check_row(item['en'], uk, item['kind'])]
-        if not item['name']:
+        if not item['forms'] and not forms:
             continue
         try:
             _gender, singular, _plural = check.parse_forms(forms)
@@ -112,7 +113,8 @@ def write_pack(path, items, names):
     terms = [t for t in json.loads(GLOSSARY.read_text(encoding='utf-8')) if occurs(t['en'], corpus)]
     line = lambda x: json.dumps(x, ensure_ascii=False)
     shown = [dict({'n': i['n'], 'en': i['en'].replace('\n', '⏎'), 'key': i['keys'][0].split('|', 2)[2]},
-                  **({'strings': len(i['keys'])} if len(i['keys']) > 1 else {})) for i in items]
+                  **({'strings': len(i['keys'])} if len(i['keys']) > 1 else {}),
+                  **({'forms': False} if i['name'] and not i['forms'] else {})) for i in items]
     path.parent.mkdir(parents=True, exist_ok=True)
     text = '{"terms":[\n%s\n],\n"names":[\n%s\n],\n"items":[\n%s\n]}\n' % (
         ',\n'.join(map(line, terms)), ',\n'.join(line(list(p)) for p in names.items()), ',\n'.join(map(line, shown)))
@@ -145,7 +147,7 @@ def main():
             size += len(item['en']) + 60
         for n, chunk in enumerate(chunks, 1):
             name = args[4] if parts == 1 else '%s-%d' % (args[4], n)
-            write_pack(PACKS / (name + '.json'), chunk, {} if args[3] == 'names' else known_names(source, texts, chunk))
+            write_pack(PACKS / (name + '.json'), chunk, known_names(source, texts, chunk))
         return 0
     if args[:1] == ['lint'] and len(args) == 3:
         items = full(args[1])

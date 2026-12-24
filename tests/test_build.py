@@ -74,6 +74,13 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(built.genders, {'Male': ['квітравень']})
         self.assertIn('QuadrumAprimay', built.keyed)
 
+    def test_phrase_label_ships_without_forms(self):
+        key = 'core|def|RecipeDef|MakeWort.label'
+        built = build.build_set({key: {'src': 'a', 'status': 'approved', 'uk': 'зварити сусло'}},
+                                {key: {'src': 'a', 'en': 'make wort', 'kind': 'label'}}, unreviewed=False)
+        self.assertEqual(built.defs, [('RecipeDef', 'MakeWort.label', 'зварити сусло')])
+        self.assertEqual(built.case, {})
+
     def test_lists_shipped_as_items(self):
         built = build.build_set(TEXTS, SOURCE, unreviewed=False)
         self.assertIn(('ResearchProjectDef', 'Ship.rules.rulesStrings', ['a->б', 'c->г']), built.lists)

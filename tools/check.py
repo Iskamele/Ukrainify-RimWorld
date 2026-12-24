@@ -120,7 +120,7 @@ def check_set(texts, source):
                 errors.append('%s: %s' % (key, e))
             continue
         errors += ['%s: %s' % (key, p) for p in check_row(src['en'], row['uk'], src.get('kind', 'text'))]
-        if src.get('kind') == 'label' and base + '=forms' not in texts:
+        if src.get('kind') == 'label' and rw.needs_forms(base) and base + '=forms' not in texts:
             errors.append('%s: a label needs its forms (row %s=forms)' % (key, base))
     return errors, stale
 

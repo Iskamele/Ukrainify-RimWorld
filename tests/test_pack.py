@@ -41,6 +41,17 @@ class PackTest(unittest.TestCase):
         self.assertEqual(len(pack.lint(items, dict(good, **{'1': ('башка', FORMS)}))), 1)   # other nominative
         self.assertEqual(len(pack.lint(items, dict(good, **{'9': ('зайве', '')}))), 1)      # unknown number
 
+    def test_phrase_name_needs_no_forms(self):
+        source = {'core|def|ThoughtDef|A.stages.a.label': {'src': 'a', 'en': 'ate raw food', 'kind': 'label', 'context': 'ThoughtDef'}}
+        items = pack.group(source, {}, ['ThoughtDef'], names=True)
+        self.assertEqual(pack.lint(items, {'1': ('їжа була сира', '')}), [])
+
+    def test_forms_when_any_of_the_strings_needs_them(self):
+        source = {'core|def|ThoughtDef|A.label': {'src': 'a', 'en': 'flu', 'kind': 'label', 'context': 'ThoughtDef'},
+                  'core|def|HediffDef|Flu.label': {'src': 'a', 'en': 'flu', 'kind': 'label', 'context': 'HediffDef'}}
+        items = pack.group(source, {}, ['ThoughtDef', 'HediffDef'], names=True)
+        self.assertEqual([(len(i['keys']), i['forms']) for i in items], [(2, True)])
+
     def test_spread_to_every_key(self):
         items = pack.group(SOURCE, TEXTS, ['ThingDef'], names=True)
         batch = pack.spread(items, {'1': ('голова', FORMS)}, SOURCE)

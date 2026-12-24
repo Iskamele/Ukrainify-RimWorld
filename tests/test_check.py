@@ -99,6 +99,11 @@ class CheckSetTest(unittest.TestCase):
         }
         self.assertEqual(check.check_set(texts, self.source), ([], []))
 
+    def test_phrase_label_needs_no_forms(self):
+        key = 'core|def|RecipeDef|MakeWort.label'
+        source = {key: {'src': 'a', 'en': 'make wort', 'kind': 'label'}}
+        self.assertEqual(check.check_set({key: {'src': 'a', 'status': 'ai', 'uk': 'зварити сусло'}}, source), ([], []))
+
     def test_stale_reported_not_error(self):
         texts = {'core|def|ThingDef|Beer.description': {'src': 'ffff0000', 'status': 'ai', 'uk': 'Пий'}}
         errors, stale = check.check_set(texts, self.source)
