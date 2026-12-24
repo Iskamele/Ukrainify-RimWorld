@@ -17,6 +17,7 @@ import random
 import re
 import sys
 
+import check
 import extract
 import pack
 import rw
@@ -178,8 +179,10 @@ def case_table(answers=()):
     texts, table = {}, {}
     for _set_id, _source, set_texts in reversed(sets()):
         texts.update(set_texts)
+    lists = [row['uk'] for row in texts.values()]
     for pack_path, answer_path in answers:
         for uk, forms in pack.read_answer(answer_path).values():
+            lists.append(uk)
             if forms:
                 table[uk.lower()] = [f.strip() for f in forms.split(':', 1)[1].split('|')[0].split(';')]
     for key, row in texts.items():
@@ -188,6 +191,12 @@ def case_table(answers=()):
             table[texts[key[:-6]]['uk'].lower()] = [f.strip() for f in halves[0].split(';')]
             if len(halves) == 2:
                 plural = [f.strip() for f in halves[1].split(';')]
+                table.setdefault(plural[0].lower(), plural)
+    for text in lists:
+        for spec in rw.FORMS_RULE.findall(text) if 'uk_forms' in text else ():
+            _gender, singular, plural = check.parse_forms(spec)
+            table.setdefault(singular[0].lower(), singular)
+            if plural:
                 table.setdefault(plural[0].lower(), plural)
     return table
 

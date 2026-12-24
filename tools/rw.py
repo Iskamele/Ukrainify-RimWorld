@@ -11,6 +11,7 @@ and a label's declension forms sit in a row of their own, "<key>=forms".
 import csv
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -57,6 +58,11 @@ def needs_forms(key):
     """whether a label must come with its case forms: nouns do, phrases and stages («помірний») do not"""
     parts = key.split('|')
     return len(parts) == 4 and parts[2] not in PHRASE_DEFS and '.stages.' not in parts[3]
+
+
+# A rule list may carry the forms of its own words (a meme's concept, a planet's trade), for the
+# Case table: uk_forms->ж: плоть; плоті; ... The game never sees these lines.
+FORMS_RULE = re.compile(r'^\s*uk_forms\s*->\s*(.*)$', re.M)
 
 
 UKRAINIAN_PREFIX = 'Ukrainian'

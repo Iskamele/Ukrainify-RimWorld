@@ -93,6 +93,17 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(build.build_set(texts, source, unreviewed=True).lists,
                          [('QuestScriptDef', 'T.rules', ['a->ікс:\n  [y]\n\nКінець.', 'b->зет\nхвіст', 'c(p=2)->дубль-ве'])])
 
+    def test_forms_written_in_a_rule_list_go_to_the_tables(self):
+        source = {'ideology|def|MemeDef|M.generalRules.rulesStrings': {'src': 'a', 'en': 'memeConcept->flesh', 'kind': 'list'}}
+        texts = {'ideology|def|MemeDef|M.generalRules.rulesStrings': {'src': 'a', 'status': 'approved', 'uk':
+                 'memeConcept->плоть\nuk_forms->ж: плоть; плоті; плоті; плоть; плоттю; плоті\n'
+                 'uk_forms->ч: вірянин; вірянина; вірянину; вірянина; вірянином; вірянині | вірян; вірян; вірянам; вірян; вірянами; вірянах'}}
+        built = build.build_set(texts, source, False)
+        self.assertEqual(built.lists, [('MemeDef', 'M.generalRules.rulesStrings', ['memeConcept->плоть'])])
+        self.assertEqual(built.case['плоть'][1], 'плоті')
+        self.assertEqual(built.plurals['вірянин'], ['вірян', 'вірян'])
+        self.assertEqual(built.case['вірян'][4], 'вірянами')
+
     def test_a_plain_list_is_cut_at_every_line(self):
         self.assertEqual(build.list_items('перша порада\n\nдруга порада'), ['перша порада', 'друга порада'])
 

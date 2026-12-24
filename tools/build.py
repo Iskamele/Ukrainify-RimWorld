@@ -72,6 +72,7 @@ def list_items(text):
 
 def build_set(texts, source, unreviewed):
     keyed, defs, lists, case, genders, words, plurals, plural_case = {}, [], [], {}, {}, {}, {}, {}
+    list_forms = {}  # word -> forms written in a rule list
     list_parts = {}  # list key -> {part number: items}, for lists split by extract.split_long_lists
     for key in sorted(texts):
         if key.endswith('=forms'):
@@ -101,7 +102,10 @@ def build_set(texts, source, unreviewed):
             continue
         def_type, path = parts[2], parts[3]
         if src.get('kind') == 'list':
-            items = row['uk']
+            items = rw.FORMS_RULE.sub('', row['uk'])
+            for spec in rw.FORMS_RULE.findall(row['uk']):
+                _gender, singular, plural = check.parse_forms(spec)
+                list_forms.setdefault(singular[0].lower(), (singular, plural))
             if '#' in path:
                 base, n = path.rsplit('#', 1)
                 parts_of = list_parts.setdefault((parts[0], def_type, base), {})
@@ -115,6 +119,11 @@ def build_set(texts, source, unreviewed):
         expected = sum(1 for k in source if k.startswith(prefix))
         if expected and len(got) == expected:
             lists.append((def_type, base, list_items('\n'.join(got[n] for n in sorted(got)))))
+    for word, (singular, plural) in list_forms.items():
+        case.setdefault(word, singular)
+        if plural:
+            plurals.setdefault(word, plural[:2])
+            plural_case.setdefault(plural[0].lower(), plural)
     for singular, forms in plural_case.items():
         case.setdefault(singular, forms)
     return Built(keyed, defs, lists, case, genders, word_lists(words, source), plurals)

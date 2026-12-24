@@ -144,6 +144,11 @@ class RuleListTest(unittest.TestCase):
     def test_a_helper_symbol_needs_its_rule(self):
         self.assertEqual(len(self.rows('r(p=2,A_flesh!=Mechanoid)->[A_nameDef] [hit] [uk_how]\nhit->б’є')), 1)
 
+    def test_forms_in_a_list_must_parse(self):
+        good = 'r->а\nuk_forms->ж: плоть; плоті; плоті; плоть; плоттю; плоті'
+        self.assertEqual(check.check_row('r->a', good, 'list'), [])
+        self.assertEqual(len(check.check_row('r->a', 'r->а\nuk_forms->ж: плоть; плоті', 'list')), 1)
+
     def test_conditions_stay(self):
         self.assertEqual(len(self.rows('r(p=2,A_flesh!=Механоїд)->[A_nameDef] [hit]\nhit->б’є')), 1)
         self.assertEqual(len(self.rows('r(p=2)->[A_nameDef] [hit]\nhit->б’є')), 1)

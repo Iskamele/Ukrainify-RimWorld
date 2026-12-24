@@ -121,6 +121,11 @@ def check_row(en, uk, kind='text'):
     if want != got:
         problems.append('line breaks (\\n): English %d, translation %d' % (want, got))
     if kind == 'list':
+        for spec in rw.FORMS_RULE.findall(uk):
+            try:
+                parse_forms(spec)
+            except ValueError as e:
+                problems.append('uk_forms: %s' % e)
         want = set(KEYWORD.findall(en))
         got = {k for k in KEYWORD.findall(uk) if not k.startswith(HELPER)}
         if want != got:
