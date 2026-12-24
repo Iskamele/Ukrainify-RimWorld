@@ -57,6 +57,11 @@ def tags(s):
     return Counter(t.split('=')[0].rstrip('>') for t in TAG.findall(s))
 
 
+def breaks(s, kind):
+    """line breaks, written \\n or real: the game shows them alike; in a list a real one parts the items"""
+    return s.count('\\n') + (0 if kind == 'list' else s.count('\n'))
+
+
 def check_row(en, uk, kind='text'):
     """a list of problems of one translation against its English"""
     problems = []
@@ -86,8 +91,9 @@ def check_row(en, uk, kind='text'):
             problems.append('lookup %s index %s out of range' % (table, index))
     if tags(en) != tags(uk):
         problems.append('markup differs from English')
-    if en.count('\\n') != uk.count('\\n'):
-        problems.append('line breaks (\\n): English %d, translation %d' % (en.count('\\n'), uk.count('\\n')))
+    want, got = breaks(en, kind), breaks(uk, kind)
+    if want != got:
+        problems.append('line breaks (\\n): English %d, translation %d' % (want, got))
     if kind == 'list' and set(KEYWORD.findall(en)) != set(KEYWORD.findall(uk)):
         problems.append('rule keywords differ: English %s, translation %s'
                         % (sorted(set(KEYWORD.findall(en))), sorted(set(KEYWORD.findall(uk)))))

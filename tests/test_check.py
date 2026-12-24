@@ -57,6 +57,9 @@ class CheckRowTest(unittest.TestCase):
         self.assertNotEqual(check.check_row('Press {Key:TogglePause}', 'Натисніть'), [])
         self.assertEqual(check.check_row('Press {Key:TogglePause}', 'Натисніть {Key:TogglePause}'), [])
 
+    def test_real_and_escaped_line_breaks_are_equal(self):
+        self.assertEqual(check.check_row('A!\n\\nB', 'А!\\n\\nБ'), [])
+
     def test_list_keywords(self):
         en = 'subject->engineering\nsubject_gerund->building'
         self.assertEqual(check.check_row(en, 'subject->інженерія\nsubject_gerund->будування', 'list'), [])
