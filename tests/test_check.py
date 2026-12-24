@@ -28,9 +28,17 @@ class CheckRowTest(unittest.TestCase):
         self.assertEqual(check.check_row('{PAWN_nameDef} lost {PAWN_possessive} arm.',
                                          '{PAWN_nameDef} {PAWN_gender ? втратив : втратила} свою руку.'), [])
 
-    def test_pronoun_dropped_without_replacement(self):
-        self.assertNotEqual(check.check_row('{PAWN_nameDef} lost {PAWN_possessive} arm.',
-                                            '{PAWN_nameDef} втратив руку.'), [])
+    def test_pronoun_may_be_dropped(self):
+        # Ukrainian says it with a reflexive or leaves it out
+        self.assertEqual(check.check_row('{PAWN_nameDef} lost {PAWN_possessive} arm.',
+                                         '{PAWN_nameDef} втрачає свою руку.'), [])
+
+    def test_pronoun_kept_next_to_gender_conditional(self):
+        self.assertEqual(check.check_row('{PAWN_nameDef} says {PAWN_pronoun} is happy.',
+                                         '{PAWN_nameDef} каже, що {PAWN_pronoun} {PAWN_gender ? щасливий : щаслива}.'), [])
+
+    def test_pronoun_not_in_english(self):
+        self.assertNotEqual(check.check_row('{PAWN_nameDef} is happy.', '{PAWN_pronoun} радіє, {PAWN_nameDef}.'), [])
 
     def test_lookup_table_name(self):
         self.assertNotEqual(check.check_row('Drink {0}', 'Випити {lookup: {0}; Сase; 3}'), [])  # Cyrillic С

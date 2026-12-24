@@ -63,13 +63,12 @@ def check_row(en, uk, kind='text'):
     if not uk.strip():
         return ['empty translation']
     conditionals = CONDITIONAL.findall(uk)
-    gendered = {prefix for prefix, field in conditionals if field == 'gender'}
     for name, pattern in (('placeholders', SIMPLE), ('symbols', SYMBOL)):
         want, got = set(pattern.findall(en)), set(pattern.findall(uk))
-        # a pronoun may be written out through {X_gender ? ... : ...} instead
-        want = {w for w in want if not (w.rsplit('_', 1)[-1] in PRONOUNS and w.split('_', 1)[0] in gendered)}
-        if want - got:
-            problems.append('%s missing: %s' % (name, ', '.join(sorted(want - got))))
+        # a pronoun may be left out: Ukrainian uses a reflexive, {X_gender ? ... : ...} or nothing
+        missing = {w for w in want - got if w.rsplit('_', 1)[-1] not in PRONOUNS}
+        if missing:
+            problems.append('%s missing: %s' % (name, ', '.join(sorted(missing))))
         if got - want:
             problems.append('%s not in English: %s' % (name, ', '.join(sorted(got - want))))
     prefixes = {t.split('_', 1)[0] for t in SIMPLE.findall(en) + SYMBOL.findall(en) if '_' in t}
