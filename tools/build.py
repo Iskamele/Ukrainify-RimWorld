@@ -40,6 +40,17 @@ def ships(row, source_row, unreviewed):
     return row.get('status') == 'approved' or (unreviewed and row.get('status') == 'ai')
 
 
+def shipped_forms(forms_row, source_row, unreviewed):
+    """(gender, six singular forms) of a name, or None"""
+    if not forms_row or not ships(forms_row, source_row, unreviewed):
+        return None
+    try:
+        gender, singular, _plural = check.parse_forms(forms_row['uk'])
+    except ValueError:
+        return None
+    return gender, singular
+
+
 def build_set(texts, source, unreviewed):
     keyed, defs, lists, case, genders = {}, [], [], {}, {}
     list_parts = {}  # list key -> {part number: items}, for lists split by extract.split_long_lists
@@ -50,6 +61,16 @@ def build_set(texts, source, unreviewed):
         if not ships(row, src, unreviewed):
             continue
         parts = key.split('|')
+        forms = shipped_forms(texts.get(key + '=forms'), src, unreviewed)
+        if src.get('kind') == 'label' and not forms:
+            continue
+        if forms:
+            gender, singular = forms
+            name = row['uk'].strip().lower()
+            case[name] = singular
+            labels = genders.setdefault(GENDER_FILES[gender], [])
+            if name not in labels:
+                labels.append(name)
         if parts[1] == 'keyed':
             keyed[parts[2]] = row['uk']
             continue
@@ -63,19 +84,6 @@ def build_set(texts, source, unreviewed):
             else:
                 lists.append((def_type, path, items))
             continue
-        if src.get('kind') == 'label':
-            forms_row = texts.get(key + '=forms')
-            if not forms_row or not ships(forms_row, src, unreviewed):
-                continue
-            try:
-                gender, singular, _plural = check.parse_forms(forms_row['uk'])
-            except ValueError:
-                continue
-            label = row['uk'].strip().lower()
-            case[label] = singular
-            genders.setdefault(GENDER_FILES[gender], [])
-            if label not in genders[GENDER_FILES[gender]]:
-                genders[GENDER_FILES[gender]].append(label)
         defs.append((def_type, path, row['uk']))
     for (set_id, def_type, base), got in sorted(list_parts.items()):
         prefix = '%s|def|%s|%s#' % (set_id, def_type, base)

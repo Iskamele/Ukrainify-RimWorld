@@ -1,0 +1,56 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+import pack  # noqa: E402
+
+SOURCE = {
+    'core|def|ThingDef|Bear.tools.head.label': {'src': 'h', 'en': 'head', 'kind': 'label', 'context': 'ThingDef'},
+    'core|def|ThingDef|Cow.tools.head.label': {'src': 'h', 'en': 'head', 'kind': 'label', 'context': 'ThingDef'},
+    'core|def|ThingDef|Bear.description': {'src': 'd', 'en': 'A bear with a big head.', 'kind': 'text', 'context': 'ThingDef'},
+    'core|def|ThingDef|WoodLog.stuffProps.stuffAdjective': {'src': 'w', 'en': 'wooden', 'kind': 'text', 'context': 'ThingDef'},
+    'core|def|ThingDef|Done.label': {'src': 'x', 'en': 'done', 'kind': 'label', 'context': 'ThingDef'},
+    'core|def|HediffDef|Flu.label': {'src': 'f', 'en': 'flu', 'kind': 'label', 'context': 'HediffDef'},
+}
+TEXTS = {'core|def|ThingDef|Done.label': {'src': 'x', 'status': 'ai', 'uk': 'готово'}}
+FORMS = 'ж: голова; голови; голові; голову; головою; голові'
+
+
+class PackTest(unittest.TestCase):
+    def test_groups_repeats_and_skips_translated(self):
+        items = pack.group(SOURCE, TEXTS, ['ThingDef'], names=True)
+        self.assertEqual([(i['en'], len(i['keys'])) for i in items], [('head', 2), ('wooden', 1)])
+        self.assertTrue(all(i['name'] for i in items))
+
+    def test_texts_apart_from_names(self):
+        self.assertEqual([i['en'] for i in pack.group(SOURCE, TEXTS, ['ThingDef'], names=False)],
+                         ['A bear with a big head.'])
+
+    def test_known_names_for_texts(self):
+        texts = dict(TEXTS, **{'core|def|ThingDef|Bear.tools.head.label': {'src': 'h', 'status': 'ai', 'uk': 'голова'}})
+        items = pack.group(SOURCE, texts, ['ThingDef'], names=False)
+        self.assertEqual(pack.known_names(SOURCE, texts, items), {'head': 'голова'})
+
+    def test_lint(self):
+        items = pack.group(SOURCE, TEXTS, ['ThingDef'], names=True)
+        good = {'1': ('голова', FORMS), '2': ('деревина', 'ж: деревина; деревини; деревині; деревину; деревиною; деревині')}
+        self.assertEqual(pack.lint(items, good), [])
+        self.assertEqual(len(pack.lint(items, {'1': good['1']})), 1)                       # 2 missing
+        self.assertEqual(len(pack.lint(items, dict(good, **{'1': ('голова', '')}))), 1)     # no forms
+        self.assertEqual(len(pack.lint(items, dict(good, **{'1': ('башка', FORMS)}))), 1)   # other nominative
+        self.assertEqual(len(pack.lint(items, dict(good, **{'9': ('зайве', '')}))), 1)      # unknown number
+
+    def test_spread_to_every_key(self):
+        items = pack.group(SOURCE, TEXTS, ['ThingDef'], names=True)
+        batch = pack.spread(items, {'1': ('голова', FORMS)}, SOURCE)
+        self.assertEqual(batch, [
+            'core|def|ThingDef|Bear.tools.head.label\tголова\th',
+            'core|def|ThingDef|Bear.tools.head.label=forms\t%s\th' % FORMS,
+            'core|def|ThingDef|Cow.tools.head.label\tголова\th',
+            'core|def|ThingDef|Cow.tools.head.label=forms\t%s\th' % FORMS,
+        ])
+
+
+if __name__ == '__main__':
+    unittest.main()

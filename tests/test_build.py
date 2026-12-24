@@ -64,6 +64,16 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(built.case, {'пиво': ['пиво', 'пива', 'пиву', 'пиво', 'пивом', 'пиві']})
         self.assertEqual(built.genders, {'Neuter': ['пиво']})
 
+    def test_forms_of_any_row_reach_the_case_table(self):
+        source = {'core|keyed|QuadrumAprimay': {'src': 'q', 'en': 'Aprimay', 'kind': 'keyed'}}
+        texts = {'core|keyed|QuadrumAprimay': {'src': 'q', 'status': 'approved', 'uk': 'Квітравень'},
+                 'core|keyed|QuadrumAprimay=forms': {'src': 'q', 'status': 'approved',
+                     'uk': 'ч: Квітравень; Квітравня; Квітравню; Квітравень; Квітравнем; Квітравні'}}
+        built = build.build_set(texts, source, unreviewed=False)
+        self.assertEqual(built.case['квітравень'][1], 'Квітравня')
+        self.assertEqual(built.genders, {'Male': ['квітравень']})
+        self.assertIn('QuadrumAprimay', built.keyed)
+
     def test_lists_shipped_as_items(self):
         built = build.build_set(TEXTS, SOURCE, unreviewed=False)
         self.assertIn(('ResearchProjectDef', 'Ship.rules.rulesStrings', ['a->б', 'c->г']), built.lists)

@@ -1,0 +1,176 @@
+# -*- coding: utf-8 -*-
+"""Work packs for translators: untranslated strings in, a checked batch out.
+
+    pack.py make <set> <context,...> names|texts <name> [parts]
+        local/packs/<name>[-N].json: `items` (n, en, one example key, how many
+        strings share the English), `terms` (the glossary entries that occur,
+        from translation/glossary/prima.json) and, for texts, `names`: how the
+        names in them are already translated. Equal English is asked once.
+
+    pack.py lint <pack.json> <answer.tsv>
+        The answer: n<TAB>translation[<TAB>forms], line breaks as in the pack.
+        Forms as in check.py. Exit 1 and a list when something is wrong.
+
+    pack.py batch <pack.json> <answer.tsv> ...
+        The answers spread to every string, as a batch for merge.py.
+
+    pack.py fill <set>
+        local/prima/<set>-filled.csv: the whole table with every translation of
+        translation/texts, for a Prima import (which fills empty strings only).
+"""
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+import check
+import rw
+from extract import LABEL_FIELDS
+
+NAME_FIELDS = LABEL_FIELDS | {'stuffAdjective', 'meatLabel', 'labelNoLocation', 'fuelLabel'}
+PACKS = rw.LOCAL / 'packs'
+GLOSSARY = rw.TRANSLATION / 'glossary' / 'prima.json'
+
+
+def is_name(key):
+    return '|def|' in key and key.rsplit('.', 1)[-1] in NAME_FIELDS
+
+
+def group(source, texts, contexts, names):
+    """untranslated strings of the contexts, one item per distinct English"""
+    items = {}
+    for key in sorted(source):
+        row = source[key]
+        if row['context'] in contexts and is_name(key) == names and key not in texts and row['en'].strip():
+            items.setdefault((row['en'], row['kind'] == 'list'), []).append(key)
+    return [{'n': str(n), 'en': en, 'keys': keys, 'name': names, 'kind': 'list' if is_list else 'text'}
+            for n, ((en, is_list), keys) in enumerate(items.items(), 1)]
+
+
+def occurs(word, corpus):
+    return re.search(r'(?<![\w-])' + re.escape(word.lower()) + r'(?:e?s)?(?![\w-])', corpus) is not None
+
+
+def known_names(source, texts, items):
+    """{English name: translation} for the translated names that occur in the items"""
+    corpus = '\n'.join(i['en'] for i in items).lower()
+    known = {}
+    for key, row in texts.items():
+        if is_name(key) and key in source and len(source[key]['en']) > 2:
+            known.setdefault(source[key]['en'], row['uk'])
+    return {en: uk for en, uk in sorted(known.items()) if occurs(en, corpus)}
+
+
+def lint(items, answer):
+    problems, by_n = [], {i['n']: i for i in items}
+    for n in answer:
+        if n not in by_n:
+            problems.append('%s: no such item' % n)
+    for n, item in by_n.items():
+        if n not in answer:
+            problems.append('%s: missing (%s)' % (n, item['en'][:50]))
+            continue
+        uk, forms = answer[n]
+        problems += ['%s: %s' % (n, p) for p in check.check_row(item['en'], uk, item['kind'])]
+        if not item['name']:
+            continue
+        try:
+            _gender, singular, _plural = check.parse_forms(forms)
+            if singular[0].lower() != uk.strip().lower():
+                problems.append('%s: first form "%s" is not the translation "%s"' % (n, singular[0], uk))
+        except ValueError as e:
+            problems.append('%s: %s' % (n, e))
+    return problems
+
+
+def spread(items, answer, source):
+    out = []
+    for item in items:
+        if item['n'] not in answer:
+            continue
+        uk, forms = answer[item['n']]
+        for key in item['keys']:
+            out.append('%s\t%s\t%s' % (key, rw.esc(uk), source[key]['src']))
+            if forms:
+                out.append('%s=forms\t%s\t%s' % (key, forms, source[key]['src']))
+    return out
+
+
+def read_answer(path):
+    answer = {}
+    for line in Path(path).read_text(encoding='utf-8').splitlines():
+        if line.strip():
+            cells = [c.strip() for c in line.split('\t')] + ['', '']
+            # the pack shows a real line break as ⏎; \n stays the game's two characters
+            answer[cells[0]] = (cells[1].replace('⏎', '\n'), cells[2])
+    return answer
+
+
+def write_pack(path, items, names):
+    corpus = '\n'.join(i['en'] for i in items).lower()
+    terms = [t for t in json.loads(GLOSSARY.read_text(encoding='utf-8')) if occurs(t['en'], corpus)]
+    line = lambda x: json.dumps(x, ensure_ascii=False)
+    shown = [dict({'n': i['n'], 'en': i['en'].replace('\n', '⏎'), 'key': i['keys'][0].split('|', 2)[2]},
+                  **({'strings': len(i['keys'])} if len(i['keys']) > 1 else {})) for i in items]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = '{"terms":[\n%s\n],\n"names":[\n%s\n],\n"items":[\n%s\n]}\n' % (
+        ',\n'.join(map(line, terms)), ',\n'.join(line(list(p)) for p in names.items()), ',\n'.join(map(line, shown)))
+    path.write_text(text, encoding='utf-8')
+    path.with_suffix('.full').write_text(json.dumps(items, ensure_ascii=False), encoding='utf-8')
+    print('%s: %d items, %d terms, %d names, %d characters' % (path, len(items), len(terms), len(names), len(text)))
+
+
+def load(set_id):
+    texts = rw.TRANSLATION / 'texts' / ('%s.tsv' % set_id)
+    return rw.read_tsv(rw.LOCAL / 'source' / ('%s.tsv' % set_id)), rw.read_tsv(texts) if texts.exists() else {}
+
+
+def full(pack_path):
+    return json.loads(Path(pack_path).with_suffix('.full').read_text(encoding='utf-8'))
+
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ['make'] and len(args) in (5, 6):
+        source, texts = load(args[1])
+        items = group(source, texts, args[2].split(','), args[3] == 'names')
+        total, parts = sum(len(i['en']) + 60 for i in items), int(args[5]) if len(args) == 6 else 1
+        chunks, size = [[]], 0
+        for item in items:
+            if size > total / parts and len(chunks) < parts:
+                chunks.append([])
+                size = 0
+            chunks[-1].append(item)
+            size += len(item['en']) + 60
+        for n, chunk in enumerate(chunks, 1):
+            name = args[4] if parts == 1 else '%s-%d' % (args[4], n)
+            write_pack(PACKS / (name + '.json'), chunk, {} if args[3] == 'names' else known_names(source, texts, chunk))
+        return 0
+    if args[:1] == ['lint'] and len(args) == 3:
+        items = full(args[1])
+        problems = lint(items, read_answer(args[2]))
+        print('\n'.join(problems) or 'OK: %d items' % len(items))
+        return 1 if problems else 0
+    if args[:1] == ['batch'] and len(args) >= 3:
+        for pack_path, answer in zip(args[1::2], args[2::2]):
+            items = full(pack_path)
+            source, _texts = load(items[0]['keys'][0].split('|', 1)[0])
+            print('\n'.join(spread(items, read_answer(answer), source)))
+        return 0
+    if args[:1] == ['fill'] and len(args) == 2:
+        source, texts = load(args[1])
+        path = rw.LOCAL / 'prima' / ('%s-filled.csv' % args[1])
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            writer = csv.writer(f, lineterminator='\n')
+            writer.writerow(['key', 'context', 'source', 'forms', 'src', 'translation'])
+            for key in sorted(source):
+                row, value = source[key], lambda k: texts.get(k, {}).get('uk', '')
+                writer.writerow([key, row['context'], row['en'], value(key + '=forms'), row['src'], value(key)])
+        print(path)
+        return 0
+    sys.exit(__doc__)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
