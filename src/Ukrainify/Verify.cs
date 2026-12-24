@@ -40,7 +40,47 @@ namespace Ukrainify
             Log.Message($"[Ukrainify] VERIFY lookup={"Випити {lookup: {0}; Case; 3}".Formatted(beer?.label)}");
             Log.Message($"[Ukrainify] VERIFY gender={lang.WordInfo.ResolveGender(beer?.label ?? "")}");
             Backstories();
+            Generated();
             Log.Message($"[Ukrainify] VERIFY royalty={"RoyalTitleTooltipHasTitle".Translate()}");
+        }
+
+        /// <summary>Sentences the game itself generates from our rule lists; art and books need a tale or a book.</summary>
+        private static void Generated()
+        {
+            void Say(string root, int count, params string[] packs)
+            {
+                int bad = 0;
+                for (int n = 0; n < count; n++)
+                {
+                    var request = default(Verse.Grammar.GrammarRequest);
+                    foreach (var name in packs) request.Includes.Add(DefDatabase<RulePackDef>.GetNamed(name));
+                    void Set(string key, string value) => request.Rules.Add(new Verse.Grammar.Rule_String(key, value));
+                    foreach (var (who, name, he) in new[] { ("INITIATOR", "Тарас", true), ("RECIPIENT", "Марія", false), ("ORIGINALTARGET", "Остап", true), ("SUBJECT", "Марія", false) })
+                    {
+                        Set(who + "_definite", name); Set(who + "_nameDef", name); Set(who + "_nameFull", name);
+                        Set(who + "_gender", he ? "Male" : "Female"); request.Constants[who + "_gender"] = he ? "Male" : "Female";
+                        Set(who + "_possessive", he ? "його" : "її"); Set(who + "_objective", he ? "його" : "її"); Set(who + "_pronoun", he ? "він" : "вона");
+                        request.Constants[who + "_flesh"] = "Normal";
+                    }
+                    foreach (var (key, value) in new[] { ("WEAPON_label", "довгий меч"), ("TOOL_label", "лезо"), ("WEAPON_projectile_label", "куля"), ("recipient_part0_label", "ліва рука"), ("recipient_part_destroyed0_label", "ніс"), ("recipient_part_damaged0_label", "ліва рука"), ("CULPRITHEDIFF_labelNoun", "рана"), ("CULPRITHEDIFF_labelNounPretty", "рана") }) Set(key, value);
+                    foreach (var (key, value) in new[] { ("recipient_part_count", "1"), ("recipient_part_destroyed_count", (n % 2).ToString()), ("recipient_part_damaged_count", "1"), ("INITIATOR_skill", (n * 3 % 20).ToString()), ("IMPLEMENTOWNER_type", "weapon"), ("deflected", packs[0].Contains("Deflect") ? "True" : "False"), ("ORIGINALTARGET_mobile", "True") })
+                        request.Constants[key] = value;
+                    var text = Verse.Grammar.GrammarResolver.Resolve(root, request, null, false);
+                    if (text.IndexOfAny(new[] { '[', ']', '{', '}' }) >= 0 || text.Contains("ERR")) bad++;
+                    if (n < 3) Log.Message($"[Ukrainify] VERIFY generated {packs[0]}: {text}");
+                }
+                if (bad > 0) Log.Message($"[Ukrainify] VERIFY generated BAD {packs[0]}: {bad} of {count}");
+            }
+            foreach (var pack in DefDatabase<RulePackDef>.AllDefsListForReading.Where(d => d.defName.StartsWith("Maneuver_") && d.defName.Contains("_Melee")).ToList())
+                Say("r_logentry", 40, pack.defName);
+            foreach (var way in new[] { "Combat_RangedDamage", "Combat_RangedDeflect", "Combat_ExplosionImpact" }) Say("r_logentry", 40, way, "Damage_Bomb");
+            foreach (var one in new[] { "Combat_RangedFire", "Combat_RangedFire_Thrown", "Combat_RangedMiss", "Transition_Died", "Transition_Downed", "Event_Stun", "DamageEvent_Ceiling" }) Say("r_logentry", 40, one);
+            Say("r_art_description", 40, "ArtDescription_Sculpture", "ArtDescriptionRoot_Taleless", "ArtDescriptionUtility_Global", "GlobalUtility", "TalelessImages");
+            foreach (var name in new[] { "NamerOcean", "NamerWorld", "NamerSettlementOutlander", "NamerFactionPirate", "NamerTraderGeneral" }) Say("r_name", 40, name);
+            Say("title", 40, "Namer_Novel");
+            Say("desc", 40, "Description_Novel");
+            foreach (var topic in new[] { "приручення тварин", "те, як приручається вовк", "вовк: друг чи ворог" })
+                Log.Message($"[Ukrainify] VERIFY topic={"говорять про {lookup: {0}; Case; 3}".Formatted(topic)}");
         }
 
         /// <summary>
