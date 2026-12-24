@@ -119,6 +119,7 @@ class Grammar:
         while before != text:
             before, text = text, LOOKUP.sub(lambda m: self.case.get(m[1].lower(), [m[1]] * 6)[int(m[2])], text)
         text = re.sub(r' +', ' ', text.replace('\\n', '\n')).strip()
+        text = re.sub(r'↑+([^\w↑]*)(\w?)', lambda m: m[1] + m[2].upper(), text)  # CapitalMark.cs
         # as the game does: a capital letter at the start of a sentence
         return re.sub(r'(^|[.!?]\s+)([а-яіїєґa-z])', lambda m: m[1] + m[2].upper(), text)
 

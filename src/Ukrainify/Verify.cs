@@ -76,9 +76,12 @@ namespace Ukrainify
             foreach (var way in new[] { "Combat_RangedDamage", "Combat_RangedDeflect", "Combat_ExplosionImpact" }) Say("r_logentry", 40, way, "Damage_Bomb");
             foreach (var one in new[] { "Combat_RangedFire", "Combat_RangedFire_Thrown", "Combat_RangedMiss", "Transition_Died", "Transition_Downed", "Event_Stun", "DamageEvent_Ceiling" }) Say("r_logentry", 40, one);
             Say("r_art_description", 40, "ArtDescription_Sculpture", "ArtDescriptionRoot_Taleless", "ArtDescriptionUtility_Global", "GlobalUtility", "TalelessImages");
-            foreach (var name in new[] { "NamerOcean", "NamerWorld", "NamerSettlementOutlander", "NamerFactionPirate", "NamerTraderGeneral" }) Say("r_name", 40, name);
+            foreach (var name in new[] { "NamerOcean", "NamerWorld", "NamerSettlementOutlander", "NamerSettlementTribal", "NamerFactionPirate", "NamerFactionTribal", "NamerFactionOutlander", "NamerTraderGeneral", "NamerArtSculpture", "NamerScenario", "NamerAnimalGenericFemale" })
+                Log.Message($"[Ukrainify] VERIFY generated names {name}: " + string.Join("; ", Enumerable.Range(0, 8).Select(_ => RimWorld.NameGenerator.GenerateName(DefDatabase<RulePackDef>.GetNamed(name)))));
             foreach (var book in new[] { "Novel", "TextBook", "Schematic" }) Say("title", 40, "Namer_" + book);
             foreach (var book in new[] { "Novel", "SkillBook", "Schematic" }) Say("desc", 40, "Description_" + book);
+            foreach (var file in new[] { "Words/Nouns/Animals", "Words/Verbs/Friendly", "Names/Animal_Unisex", "WordParts/Syllables_English", "Names/Mech_Unisex", "Names/Creepjoiner_Nick" })
+                Log.Message($"[Ukrainify] VERIFY generated list {file}: " + (Translator.TryGetTranslatedStringsForFile(file, out var words) ? $"{words.Count}: {string.Join(", ", words.Take(6))}" : "none"));
             foreach (var topic in new[] { "приручення тварин", "те, як приручається вовк", "вовк: друг чи ворог" })
                 Log.Message($"[Ukrainify] VERIFY topic={"говорять про {lookup: {0}; Case; 3}".Formatted(topic)}");
         }

@@ -109,6 +109,16 @@ namespace Ukrainify
             }
         }
 
+        [HarmonyPatch]
+        public static class CapitalMarkPatch
+        {
+            public static IEnumerable<System.Reflection.MethodBase> TargetMethods() =>
+                AccessTools.GetDeclaredMethods(typeof(Verse.Grammar.GrammarResolver))
+                    .Where(m => (m.Name == "Resolve" || m.Name == "ResolveUnsafe") && m.ReturnType == typeof(string));
+
+            public static void Postfix(ref string __result) => __result = CapitalMark.Apply(__result);
+        }
+
         [HarmonyPatch(typeof(Verse.AI.JobUtility), nameof(Verse.AI.JobUtility.GetResolvedJobReportRaw))]
         public static class JobReportPatch
         {
