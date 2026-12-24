@@ -8,6 +8,16 @@ import check  # noqa: E402
 FORMS = 'ж: пляшка; пляшки; пляшці; пляшку; пляшкою; пляшці | пляшки; пляшок; пляшкам; пляшки; пляшками; пляшках'
 
 
+class CheckStoryTest(unittest.TestCase):
+    def test_no_gender_switch_in_stories_of_religions(self):
+        # IdeoDescriptionUtility resolves these twice, the second time without genders: the game crashes
+        row = {'src': 'a', 'en': 'story->[founder_nameFull] sang', 'kind': 'list', 'context': 'MemeDef'}
+        uk = {'src': 'a', 'status': 'ai', 'uk': 'story->[founder_nameFull] {founder_gender ? співав : співала}'}
+        for def_type, wrong in (('MemeDef', 1), ('IdeoStoryPatternDef', 1), ('RulePackDef', 0)):
+            key = 'ideology|def|%s|X.rules.rulesStrings' % def_type
+            self.assertEqual(len(check.check_set({key: uk}, {key: row})[0]), wrong, def_type)
+
+
 class CheckRowTest(unittest.TestCase):
     def test_placeholder_mismatch(self):
         self.assertNotEqual(check.check_row('Drink {0}', 'Випити'), [])

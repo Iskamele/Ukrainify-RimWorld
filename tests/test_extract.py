@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+import rw  # noqa: E402
 import extract  # noqa: E402
 
 DEFS = '''<?xml version="1.0" encoding="utf-8"?>
@@ -211,6 +212,17 @@ class ExtractTest(unittest.TestCase):
                          dict(row, en='smith', src='b', en_from='derived'))
         self.assertEqual(rows['core|def|BackstoryDef|Maid1.titleFemale']['en'], 'maid')
         self.assertEqual(len(rows), 7)
+
+    def test_deities_with_a_fixed_type_get_their_names(self):
+        defs = extract.load_defs([])
+        xml = '<Defs><MemeDef><defName>Hindu</defName><fixedDeityNameTypes><li><name>Shiva</name><type>God</type></li></fixedDeityNameTypes></MemeDef></Defs>'
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, 'm.xml').write_text(xml, encoding='utf-8')
+            defs = extract.load_defs([Path(folder)])
+        row = {'src': 'a', 'en': 'God', 'en_from': 'source', 'kind': 'text', 'context': 'MemeDef'}
+        rows = extract.add_deity_names({'i|def|MemeDef|Hindu.fixedDeityNameTypes.0.type': row}, defs)
+        self.assertEqual(rows['i|def|MemeDef|Hindu.fixedDeityNameTypes.0.name'],
+                         dict(row, en='Shiva', src=rw.fingerprint('Shiva'), en_from='derived'))
 
     def test_long_list_split_into_parts(self):
         rows = {'core|def|RulePackDef|R.rulePack.rulesStrings': {

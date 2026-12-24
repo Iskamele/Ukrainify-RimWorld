@@ -7,7 +7,8 @@ game itself: Keyed from Languages/English/Keyed, DefInjected by resolving the
 key's path against the Defs (with ParentName inheritance). Where a path does
 not resolve, the tar's <!-- EN: ... --> comment is used and the row says so
 (en_from=comment). Female backstory titles missing from the tar are added with
-the English of the masculine ones (en_from=derived). The official Ukrainian text itself is never read.
+the English of the masculine ones, names of gods missing from it from the Defs
+(en_from=derived). The official Ukrainian text itself is never read.
 
 Word lists (Languages/English/Strings) are added by word_lists().
 
@@ -254,6 +255,7 @@ def extract_set(set_id, data_dir):
                     continue
                 rows[full] = {'src': rw.fingerprint(en), 'en': en, 'en_from': en_from,
                               'kind': kind, 'context': context}
+    rows = add_deity_names(rows, defs)
     rows.update(word_lists(set_id, folder))
     return rows
 
@@ -295,6 +297,18 @@ def add_female_titles(rows):
     for key, row in rows.items():
         if row['context'] == 'BackstoryDef' and key.rsplit('.', 1)[-1] in ('title', 'titleShort'):
             out.setdefault(key + 'Female', dict(row, en_from='derived'))
+    return out
+
+
+def add_deity_names(rows, defs):
+    """the names of gods whose types alone the tar knows (fixedDeityNameTypes of a MemeDef)"""
+    out = dict(rows)
+    for key, row in rows.items():
+        if re.search(r'\.fixedDeityNameTypes\.\d+\.type$', key):
+            name = key[:-len('type')] + 'name'
+            en = resolve_def_path(defs, row['context'], name.split('|', 3)[3])
+            if en:
+                out.setdefault(name, dict(row, en=en, src=rw.fingerprint(en), en_from='derived'))
     return out
 
 

@@ -15,5 +15,6 @@
     <Compile Include="../Ukrainify/SetData.cs" Link="SetData.cs" />
     <Compile Include="../Ukrainify/JobReport.cs" Link="JobReport.cs" />
     <Compile Include="../Ukrainify/CapitalMark.cs" Link="CapitalMark.cs" />
+    <Compile Include="../Ukrainify/Believer.cs" Link="Believer.cs" />
   </ItemGroup>
 </Project>

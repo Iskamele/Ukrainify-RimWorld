@@ -176,22 +176,26 @@ namespace Ukrainify
             try
             {
                 Current.Game = new Game { World = new RimWorld.Planet.World { factionManager = new RimWorld.FactionManager(), ideoManager = new RimWorld.IdeoManager(), worldPawns = new RimWorld.Planet.WorldPawns(), worldObjects = new RimWorld.Planet.WorldObjectsHolder() } };
-                var faction = DefDatabase<RimWorld.FactionDef>.GetNamed("OutlanderCivil");
+                // each faction likes other memes; those that the game refuses are left out
+                var factions = DefDatabase<RimWorld.FactionDef>.AllDefsListForReading.Where(f => f.humanlikeFaction && !f.hidden && !f.isPlayer).ToList();
+                var memes = new System.Collections.Generic.HashSet<string>();
                 for (int n = 0; n < count; n++)
                 {
                     try
                     {
-                        var ideo = RimWorld.IdeoGenerator.GenerateIdeo(new RimWorld.IdeoGenerationParms(faction));
+                        var ideo = RimWorld.IdeoGenerator.GenerateIdeo(new RimWorld.IdeoGenerationParms(factions[n % factions.Count]));
+                        memes.UnionWith(ideo.memes.Select(x => x.defName));
                         var names = $"{ideo.name} | {ideo.adjective} | {ideo.memberName}, {ideo.MemberNamePlural} | {ideo.leaderTitleMale} | " +
-                            string.Join("; ", ideo.PreceptsListForReading.Where(x => x is RimWorld.Precept_Ritual || x is RimWorld.Precept_Role || x is RimWorld.Precept_Building || x is RimWorld.Precept_Relic).Select(x => x.Label).Distinct());
+                            string.Join("; ", ideo.PreceptsListForReading.Where(x => x is RimWorld.Precept_Ritual || x is RimWorld.Precept_Role || x is RimWorld.Precept_Building).Select(x => x.Label).Distinct());
                         var text = ideo.description + names;
-                        // people in the stories keep their Latin names
+                        // people in the stories and weapons with a persona keep their Latin names
                         bool latin = names.StripTags().Any(c => c >= 'a' && c <= 'z');
-                        if (latin || text.IndexOfAny(new[] { '[', ']', '{', '}', '↑' }) >= 0 || text.Contains("ERR") || text.Contains("uk_")) { bad++; if (bad <= 10) Log.Message($"[Ukrainify] VERIFY religion BAD: {names} || {ideo.description}"); }
+                        if (latin || text.IndexOfAny(new[] { '[', ']', '{', '}', '↑' }) >= 0 || text.Contains("ERR") || text.Contains("uk_")) { bad++; if (bad <= 10) Log.Message($"[Ukrainify] VERIFY religion BAD {string.Join("+", ideo.memes.Select(x => x.defName))}: {names} || {ideo.description}"); }
                         if (n < 25) { Log.Message($"[Ukrainify] VERIFY religion names: {names}"); Log.Message($"[Ukrainify] VERIFY religion story: {string.Join("+", ideo.memes.Select(x => x.defName))}: {ideo.description.Replace("\n", " ")}"); }
                     }
                     catch (System.Exception e) { failed++; if (failed <= 2) Log.Message($"[Ukrainify] VERIFY religion failed: {e}"); }
                 }
+                Log.Message($"[Ukrainify] VERIFY religions of {factions.Count} factions, {memes.Count} of {DefDatabase<RimWorld.MemeDef>.DefCount} memes seen: {string.Join(", ", memes)}");
             }
             finally { Current.Game = before; }
             Log.Message($"[Ukrainify] VERIFY religions: {count}, BAD {bad}, failed {failed}");

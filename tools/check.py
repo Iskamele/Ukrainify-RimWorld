@@ -136,6 +136,16 @@ def check_row(en, uk, kind='text'):
     return problems
 
 
+# IdeoDescriptionUtility resolves their rules twice, the second time without the genders
+STORY_TYPES = {'MemeDef', 'IdeoStoryPatternDef'}
+
+
+def row_type(key):
+    """the def type of a key, or '' """
+    parts = key.split('|')
+    return parts[2] if len(parts) > 3 and parts[1] == 'def' else ''
+
+
 def check_set(texts, source):
     """(errors, stale keys) of one set"""
     errors, stale = [], []
@@ -155,6 +165,8 @@ def check_set(texts, source):
             except ValueError as e:
                 errors.append('%s: %s' % (key, e))
             continue
+        if row_type(base) in STORY_TYPES and CONDITIONAL.search(row['uk']):
+            errors.append('%s: {X_gender ? } crashes the game in the story of a religion' % key)
         errors += ['%s: %s' % (key, p) for p in check_row(src['en'], row['uk'], src.get('kind', 'text'))]
         if src.get('kind') == 'label' and rw.needs_forms(base) and base + '=forms' not in texts:
             errors.append('%s: a label needs its forms (row %s=forms)' % (key, base))

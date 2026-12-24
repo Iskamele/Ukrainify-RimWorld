@@ -138,6 +138,18 @@ namespace Ukrainify
             public static void Postfix(ref string __result) => __result = CapitalMark.Apply(__result);
         }
 
+        [HarmonyPatch(typeof(RimWorld.IdeoFoundation_Deity), nameof(RimWorld.IdeoFoundation_Deity.GenerateTextSymbols))]
+        public static class BelieverPatch
+        {
+            public static void Postfix(RimWorld.IdeoFoundation_Deity __instance)
+            {
+                if (LanguageDatabase.activeLanguage?.folderName.StartsWith(SetSelector.UkrainianPrefix, StringComparison.Ordinal) != true) return;
+                var deities = __instance.DeitiesListForReading.Select(d => d.name).ToList();
+                __instance.ideo.memberName = Believer.Lower(__instance.ideo.memberName, deities);
+                __instance.ideo.adjective = Believer.Lower(__instance.ideo.adjective, deities);
+            }
+        }
+
         [HarmonyPatch(typeof(Verse.AI.JobUtility), nameof(Verse.AI.JobUtility.GetResolvedJobReportRaw))]
         public static class JobReportPatch
         {
