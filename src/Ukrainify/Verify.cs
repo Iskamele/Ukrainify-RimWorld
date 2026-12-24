@@ -4,9 +4,8 @@ using Verse;
 
 namespace Ukrainify
 {
-    /// <summary>Development check, compiled only with -p:DefineConstants=UKRAINIFY_VERIFY.</summary>
-    [StaticConstructorOnStartup]
-    public static class Verify
+    /// <summary>Apart from Verify, whose static constructor must not run before the defs are ready.</summary>
+    public static class VerifyLabel
     {
         /// <summary>a label with an unmistakable accusative, to see where the case table reaches</summary>
         public static void AddTestLabel(SetData data)
@@ -14,7 +13,12 @@ namespace Ukrainify
             data.Defs.Add(("ThingDef", "Apparel_Duster.label", "тестплащ"));
             data.Case["тестплащ"] = new[] { "тестплащ", "тестплаща", "тестплащу", "ЗНАХІДНИЙ", "тестплащем", "МІСЦЕВИЙ" };
         }
+    }
 
+    /// <summary>Development check, compiled only with -p:DefineConstants=UKRAINIFY_VERIFY.</summary>
+    [StaticConstructorOnStartup]
+    public static class Verify
+    {
         static Verify()
         {
             Log.Message($"[Ukrainify] VERIFY generated recipe={DefDatabase<RecipeDef>.GetNamedSilentFail("Make_Apparel_Duster")?.label}");

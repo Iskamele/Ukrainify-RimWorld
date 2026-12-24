@@ -29,7 +29,7 @@ namespace Ukrainify
                     {
                         var data = SetData.Load(UkrainifyMod.SetDir(id));
 #if UKRAINIFY_VERIFY
-                        if (id == "core") Verify.AddTestLabel(data);
+                        if (id == "core") VerifyLabel.AddTestLabel(data);
 #endif
                         ApplyText(__instance, data);
                         // Now, for labels the game generates before the second patch (recipes, meat, corpses).
