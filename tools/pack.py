@@ -66,7 +66,10 @@ def group(source, texts, contexts, names):
 
 
 def siblings(item, source, texts):
-    """what the translator of a backstory has to see besides the string itself"""
+    """what the translator has to see besides the string itself: a backstory's other half, a word's lists"""
+    if '|str|' in item['keys'][0]:
+        files = sorted({key.split('|')[2] for key in item['keys']})
+        return {'files': files} if len(files) > 1 else {}
     base, _, field = item['keys'][0].rpartition('.')
     if field == 'title' and base + '.description' in source:
         return {'about': source[base + '.description']['en'][:250]}

@@ -72,6 +72,8 @@ class PackTest(unittest.TestCase):
         nouns = pack.group(source, {}, ['Words/Nouns/Animals'], names=True)
         self.assertEqual([(i['en'], i['forms']) for i in nouns], [('cat', True)])
         self.assertEqual(pack.siblings(nouns[0], source, {}), {})
+        both = {'keys': ['core|str|Words/Nouns/Animals|bat', 'core|str|Words/Nouns/Weapons|bat']}
+        self.assertEqual(pack.siblings(both, source, {}), {'files': ['Words/Nouns/Animals', 'Words/Nouns/Weapons']})
         self.assertEqual(len(pack.group(source, {}, ['Words/Adjectives/Large'], names=False)), 1)
 
     def test_titles_show_the_start_of_the_description_once(self):
