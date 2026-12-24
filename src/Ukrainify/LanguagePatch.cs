@@ -9,8 +9,8 @@ namespace Ukrainify
 {
     /// <summary>
     /// Writes the enabled sets over the loaded Ukrainian language. Text (Keyed, DefInjected)
-    /// goes in right after the game reads the language files; gender and case go in after
-    /// the game has injected its own data. See docs/prototype.md.
+    /// goes in right after the game reads the language files; gender and case go in with it, and
+    /// again after the game has injected its own data, so nothing it loads later wins. See docs/prototype.md.
     /// </summary>
     public static class LanguagePatch
     {
@@ -28,7 +28,12 @@ namespace Ukrainify
                     foreach (var id in UkrainifyMod.SelectedSets(__instance.folderName))
                     {
                         var data = SetData.Load(UkrainifyMod.SetDir(id));
+#if UKRAINIFY_VERIFY
+                        if (id == "core") Verify.AddTestLabel(data);
+#endif
                         ApplyText(__instance, data);
+                        // Now, for labels the game generates before the second patch (recipes, meat, corpses).
+                        ApplyWordInfo(__instance, data);
                         applied.Add(data);
                     }
                 }

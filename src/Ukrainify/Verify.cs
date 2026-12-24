@@ -8,8 +8,20 @@ namespace Ukrainify
     [StaticConstructorOnStartup]
     public static class Verify
     {
+        /// <summary>a label with an unmistakable accusative, to see where the case table reaches</summary>
+        public static void AddTestLabel(SetData data)
+        {
+            data.Defs.Add(("ThingDef", "Apparel_Duster.label", "тестплащ"));
+            data.Case["тестплащ"] = new[] { "тестплащ", "тестплаща", "тестплащу", "ЗНАХІДНИЙ", "тестплащем", "МІСЦЕВИЙ" };
+        }
+
         static Verify()
         {
+            Log.Message($"[Ukrainify] VERIFY generated recipe={DefDatabase<RecipeDef>.GetNamedSilentFail("Make_Apparel_Duster")?.label}");
+            var request = default(Verse.Grammar.GrammarRequest);
+            request.Rules.Add(new Verse.Grammar.Rule_String("r_root->прямо {lookup: тестплащ; Case; 5}, через символ {lookup: [thing]; Case; 5}"));
+            request.Rules.Add(new Verse.Grammar.Rule_String("thing->тестплащ"));
+            Log.Message($"[Ukrainify] VERIFY grammar={Verse.Grammar.GrammarResolver.Resolve("r_root", request)}");
             var lang = LanguageDatabase.activeLanguage;
             var beer = DefDatabase<ThingDef>.GetNamedSilentFail("Beer");
             Log.Message($"[Ukrainify] VERIFY language={lang.folderName} sets={string.Join(",", UkrainifyMod.SelectedSets(lang.folderName))}");
