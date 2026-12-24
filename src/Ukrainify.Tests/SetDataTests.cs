@@ -18,6 +18,7 @@ public class SetDataTests : IDisposable
         File.WriteAllText(Path.Combine(dir, "Strings.xml"),
             "<?xml version='1.0' encoding='utf-8'?>\n<Strings><li f=\"Words/Nouns/Animals\"><v>кіт</v><v>кіт</v><v>вовк</v></li></Strings>");
         File.WriteAllText(Path.Combine(dir, "Case.txt"), "пиво;пиво;пива;пиву;пиво;пивом;пиві\n");
+        File.WriteAllText(Path.Combine(dir, "Plural.txt"), "граната;гранати;гранат\n");
         Directory.CreateDirectory(Path.Combine(dir, "Gender"));
         File.WriteAllText(Path.Combine(dir, "Gender", "Neuter.txt"), "пиво\n");
     }
@@ -42,6 +43,25 @@ public class SetDataTests : IDisposable
     {
         Assert.Equal(new[] { "кіт", "кіт", "вовк" }, SetData.Load(dir).Strings["Words/Nouns/Animals"]);
     }
+
+    [Fact]
+    public void test_plurals()
+    {
+        Assert.Equal(new[] { "гранати", "гранат" }, SetData.Load(dir).Plurals["граната"]);
+    }
+
+    [Theory]
+    [InlineData(-1, "гранати")]
+    [InlineData(1, "граната")]
+    [InlineData(3, "гранати")]
+    [InlineData(5, "гранат")]
+    [InlineData(11, "гранат")]
+    [InlineData(12, "гранат")]
+    [InlineData(21, "граната")]
+    [InlineData(22, "гранати")]
+    [InlineData(0, "гранат")]
+    public void test_form_for_a_number(int count, string expected) =>
+        Assert.Equal(expected, SetData.ForCount("граната", new[] { "гранати", "гранат" }, count));
 
     [Fact]
     public void test_line_breaks_become_real()

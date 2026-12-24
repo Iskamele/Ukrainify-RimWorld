@@ -33,6 +33,9 @@ namespace Ukrainify
                 try { Log.Message($"[Ukrainify] VERIFY job={Verse.AI.JobUtility.GetResolvedJobReportRaw(text, rifle.label, rifle, "довгий меч", null, "", null)}"); }
                 catch (System.Exception e) { Log.Message($"[Ukrainify] VERIFY job failed: {text} {e.Message}"); }
             var lang = LanguageDatabase.activeLanguage;
+            var tables = HarmonyLib.Traverse.Create(lang.WordInfo).Field("lookupTables").GetValue() as System.Collections.IDictionary;
+            Log.Message($"[Ukrainify] VERIFY plural worker={lang.Worker.GetType().Name} tables={string.Join(",", tables?.Keys.Cast<object>() ?? new object[0])}: " + string.Join("; ", new[] { "граната", "заряд", "стрибок", "щит" }
+                .Select(w => $"{w} → {lang.Worker.Pluralize(w, Gender.None, -1)}, 1 {lang.Worker.Pluralize(w, Gender.None, 1)}, 3 {lang.Worker.Pluralize(w, Gender.None, 3)}, 7 {lang.Worker.Pluralize(w, Gender.None, 7)}")));
             var beer = DefDatabase<ThingDef>.GetNamedSilentFail("Beer");
             Log.Message($"[Ukrainify] VERIFY language={lang.folderName} sets={string.Join(",", UkrainifyMod.SelectedSets(lang.folderName))}");
             Log.Message($"[Ukrainify] VERIFY keyed={"ClickToJumpToProblem".Translate()}");

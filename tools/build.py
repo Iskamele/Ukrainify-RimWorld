@@ -7,6 +7,7 @@ For each set: build/Ukrainify/Sets/<set>/ with
     DefInjected.xml  <li t="DefType" p="path">text</li>, full lists as <li ...><v>item</v>...</li>
     Strings.xml      <li f="Words/Nouns/Animals"><v>word</v>...</li>: word lists, each only when complete
     Case.txt         label;n;g;d;a;i;l   (the game's Case lookup table)
+    Plural.txt       label;nominative plural;genitive plural, where the forms have a plural
     Gender/<Male|Female|Neuter|Plural>.txt   one label per line
 
 A line ships when its English has not changed since it was translated and it is
@@ -32,7 +33,7 @@ import rw
 OUT = rw.ROOT / 'build' / 'Ukrainify'
 GENDER_FILES = {'ч': 'Male', 'ж': 'Female', 'с': 'Neuter', 'мн': 'Plural'}
 
-Built = namedtuple('Built', 'keyed defs lists case genders strings')
+Built = namedtuple('Built', 'keyed defs lists case genders strings plurals')
 
 
 def ships(row, source_row, unreviewed):
@@ -42,18 +43,17 @@ def ships(row, source_row, unreviewed):
 
 
 def shipped_forms(forms_row, source_row, unreviewed):
-    """(gender, six singular forms) of a name, or None"""
+    """(gender, six singular forms, six plural ones or none) of a name, or None"""
     if not forms_row or not ships(forms_row, source_row, unreviewed):
         return None
     try:
-        gender, singular, _plural = check.parse_forms(forms_row['uk'])
+        return check.parse_forms(forms_row['uk'])
     except ValueError:
         return None
-    return gender, singular
 
 
 def build_set(texts, source, unreviewed):
-    keyed, defs, lists, case, genders, words = {}, [], [], {}, {}, {}
+    keyed, defs, lists, case, genders, words, plurals = {}, [], [], {}, {}, {}, {}
     list_parts = {}  # list key -> {part number: items}, for lists split by extract.split_long_lists
     for key in sorted(texts):
         if key.endswith('=forms'):
@@ -66,9 +66,11 @@ def build_set(texts, source, unreviewed):
         if src.get('kind') == 'label' and rw.needs_forms(key) and not forms:
             continue
         if forms:
-            gender, singular = forms
+            gender, singular, plural = forms
             name = row['uk'].strip().lower()
             case[name] = singular
+            if plural:
+                plurals[name] = plural[:2]
             labels = genders.setdefault(GENDER_FILES[gender], [])
             if name not in labels:
                 labels.append(name)
@@ -94,7 +96,7 @@ def build_set(texts, source, unreviewed):
         expected = sum(1 for k in source if k.startswith(prefix))
         if expected and len(got) == expected:
             lists.append((def_type, base, [item for n in sorted(got) for item in got[n]]))
-    return Built(keyed, defs, lists, case, genders, word_lists(words, source))
+    return Built(keyed, defs, lists, case, genders, word_lists(words, source), plurals)
 
 
 def word_lists(words, source):
@@ -150,6 +152,9 @@ def write_set(out, set_id, built):
     with open(out / 'Case.txt', 'w', encoding='utf-8') as f:
         for label in sorted(built.case):
             f.write(';'.join([label] + built.case[label]) + '\n')
+    with open(out / 'Plural.txt', 'w', encoding='utf-8') as f:
+        for label in sorted(built.plurals):
+            f.write(';'.join([label] + built.plurals[label]) + '\n')
     for name, labels in built.genders.items():
         (out / 'Gender' / ('%s.txt' % name)).write_text('\n'.join(labels) + '\n', encoding='utf-8')
 

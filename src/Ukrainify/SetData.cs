@@ -14,6 +14,8 @@ namespace Ukrainify
         public List<(string Type, string Path, List<string> Items)> Lists { get; } = new List<(string, string, List<string>)>();
         /// <summary>label (lower case) → six singular case forms, Case.txt order</summary>
         public Dictionary<string, string[]> Case { get; } = new Dictionary<string, string[]>();
+        /// <summary>label (lower case) → its nominative and genitive plural</summary>
+        public Dictionary<string, string[]> Plurals { get; } = new Dictionary<string, string[]>();
         /// <summary>label (lower case) → Male, Female, Neuter or Plural</summary>
         public Dictionary<string, string> Genders { get; } = new Dictionary<string, string>();
 
@@ -24,6 +26,19 @@ namespace Ukrainify
 
         /// <summary>the two characters \n become a line break, as the game does when it reads language files</summary>
         public static string Unescape(string text) => text.Replace("\\n", "\n");
+
+        /// <summary>1 граната, 3 гранати, 7 гранат; a negative count means the number is not known</summary>
+        public static string ForCount(string singular, string[] plural, int count)
+        {
+            if (count < 0) return plural[0];
+            int units = count % 10, tens = count % 100;
+            if (tens < 11 || tens > 14)
+            {
+                if (units == 1) return singular;
+                if (units >= 2 && units <= 4) return plural[0];
+            }
+            return plural[1];
+        }
 
         public static SetData Load(string dir)
         {
@@ -57,6 +72,15 @@ namespace Ukrainify
                     var cells = line.Split(';');
                     if (cells.Length == 7)
                         data.Case[cells[0].Trim().ToLowerInvariant()] = cells.Skip(1).Select(c => c.Trim()).ToArray();
+                }
+
+            var plural = Path.Combine(dir, "Plural.txt");
+            if (File.Exists(plural))
+                foreach (var line in File.ReadAllLines(plural))
+                {
+                    var cells = line.Split(';');
+                    if (cells.Length == 3)
+                        data.Plurals[cells[0].Trim().ToLowerInvariant()] = cells.Skip(1).Select(c => c.Trim()).ToArray();
                 }
 
             foreach (var gender in GenderNames)

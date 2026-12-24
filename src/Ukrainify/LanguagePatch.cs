@@ -109,6 +109,26 @@ namespace Ukrainify
             }
         }
 
+        /// <summary>The game has no plural rules for Ukrainian: {X_plural} and counted labels came out in the singular.</summary>
+        [HarmonyPatch(typeof(LanguageWorker), nameof(LanguageWorker.Pluralize), typeof(string), typeof(Gender), typeof(int))]
+        public static class PluralPatch
+        {
+            public static bool Prefix(string str, int count, ref string __result)
+            {
+                if (string.IsNullOrEmpty(str)
+                    || LanguageDatabase.activeLanguage?.folderName.StartsWith(SetSelector.UkrainianPrefix, StringComparison.Ordinal) != true)
+                    return true;
+                foreach (var data in applied)
+                    if (data.Plurals.TryGetValue(str.ToLowerInvariant(), out var plural))
+                    {
+                        var form = SetData.ForCount(str, plural, count);
+                        __result = char.IsUpper(str[0]) ? form.CapitalizeFirst() : form;
+                        return false;
+                    }
+                return true;
+            }
+        }
+
         [HarmonyPatch]
         public static class CapitalMarkPatch
         {

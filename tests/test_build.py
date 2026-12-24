@@ -85,6 +85,18 @@ class BuildTest(unittest.TestCase):
         built = build.build_set(TEXTS, SOURCE, unreviewed=False)
         self.assertIn(('ResearchProjectDef', 'Ship.rules.rulesStrings', ['a->б', 'c->г']), built.lists)
 
+    def test_plural_forms_shipped(self):
+        texts = {'core|def|ThingDef|Beer.label': {'src': 'l', 'status': 'ai', 'uk': 'граната'},
+                 'core|def|ThingDef|Beer.label=forms': {'src': 'l', 'status': 'ai', 'uk':
+                     'ж: граната; гранати; гранаті; гранату; гранатою; гранаті | гранати; гранат; гранатам; гранати; гранатами; гранатах'},
+                 'core|def|ThingDef|Wine.label': {'src': 'w', 'status': 'ai', 'uk': 'вино'},
+                 'core|def|ThingDef|Wine.label=forms': {'src': 'w', 'status': 'ai', 'uk': 'с: вино; вина; вину; вино; вином; вині'}}
+        built = build.build_set(texts, SOURCE, unreviewed=True)
+        self.assertEqual(built.plurals, {'граната': ['гранати', 'гранат']})
+        with tempfile.TemporaryDirectory() as d:
+            build.write_set(Path(d) / 'core', 'core', built)
+            self.assertEqual((Path(d) / 'core' / 'Plural.txt').read_text(encoding='utf-8'), 'граната;гранати;гранат\n')
+
     WORDS = {'core|str|Words/Nouns/Animals|cat': {'src': 'c', 'en': 'cat', 'kind': 'label', 'weight': '2'},
              'core|str|Words/Nouns/Animals|wolf': {'src': 'w', 'en': 'wolf', 'kind': 'label', 'weight': '1'},
              'core|str|Names/Animal_Male#1': {'src': 'n1', 'en': 'Abel', 'kind': 'list'},
