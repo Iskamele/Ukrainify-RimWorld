@@ -68,7 +68,7 @@ def group(source, texts, contexts, names):
                      field if '.symbolPacks.' in key else '')
             items.setdefault((row['en'], row['kind'] == 'list', apart), []).append(key)
     return [{'n': str(n), 'en': en, 'keys': keys, 'name': names, 'forms': names and any(map(rw.needs_forms, keys)),
-             'kind': 'list' if is_list else 'text'}
+             'kind': 'list' if is_list else 'keyed' if all(source[k]['kind'] == 'keyed' for k in keys) else 'text'}
             for n, ((en, is_list, _apart), keys) in enumerate(items.items(), 1)]
 
 
@@ -106,7 +106,8 @@ def reuse(source, texts, core, core_texts):
 
 
 def occurs(word, corpus):
-    return re.search(r'(?<![\w-])' + re.escape(word.lower()) + r'(?:e?s)?(?![\w-])', corpus) is not None
+    # the plain search first: it is much faster, and most names are not there
+    return word.lower() in corpus and re.search(r'(?<![\w-])' + re.escape(word.lower()) + r'(?:e?s)?(?![\w-])', corpus) is not None
 
 
 def known_names(source, texts, items):

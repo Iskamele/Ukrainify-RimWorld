@@ -33,6 +33,11 @@ class CheckRowTest(unittest.TestCase):
 
     def test_a_shouted_word_in_brackets_is_no_symbol(self):
         self.assertEqual(check.check_row('It answers [YES], [REDACTED].', 'Відповідь: [ТАК], [ВИЛУЧЕНО].'), [])
+        self.assertEqual(check.check_row('[USAC] Paid.', '[USAC] Сплачено.', 'keyed'), [])
+        self.assertTrue(check.check_row('Paid.', '[PAWN_nameDef] платить.', 'keyed'))
+        self.assertEqual(check.check_row('[Error] No fuel', '[Помилка] Немає пального', 'keyed'), [])
+        self.assertTrue(check.check_row('[PAWN_nameDef] left', 'Гість іде', 'keyed'))
+        self.assertEqual(check.check_row('[Overloaded]', '[Перевантажено]', 'keyed'), [])
         self.assertEqual(check.check_row('Economy [set]', 'Економ [задано]', 'keyed'), [])
         self.assertEqual(check.check_row('[Guild] A new hunt', '[Гільдія] Нове полювання', 'keyed'), [])
         self.assertNotEqual(check.check_row('r->[YES] [x]', 'r->[ТАК] [x]', 'list'), [])

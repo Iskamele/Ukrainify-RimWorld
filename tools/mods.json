@@ -8,5 +8,14 @@
   "shaders": {"packageId": "assssssqwww.visualtweaks", "name": "More Shader Visuals", "author": "assssssqwww", "workshop": 3835938747, "license": "MIT", "publish": true},
   "rimsilo": {"packageId": "mlie.rimsilo", "name": "RimSilo (Continued)", "author": "user19990313", "workshop": 2832382534, "license": "MIT", "publish": true},
   "wvc": {"packageId": "wvc.sergkart.races.biotech", "name": "WVC - Xenotypes and Genes", "author": "Sergkart", "workshop": 2886992038, "license": "none stated: ask the author", "publish": false},
-  "guild": {"packageId": "poupun.guildfactionaddon", "name": "GUILD FACTION ADD-ON - Isekai RPG Leveling", "author": "Poupun", "workshop": 3718568958, "license": "none stated: ask the author", "publish": false}
+  "guild": {"packageId": "poupun.guildfactionaddon", "name": "GUILD FACTION ADD-ON - Isekai RPG Leveling", "author": "Poupun", "workshop": 3718568958, "license": "none stated: ask the author", "publish": false},
+  "fff": {"packageId": "aoba.framework", "name": "Fortified Features Framework", "author": "AobaKuma", "workshop": 3498575851, "license": "none stated: ask the author", "publish": false},
+  "exosuit": {"packageId": "aoba.exosuit.framework", "name": "Exosuit Framework", "author": "AobaKuma", "workshop": 3352894993, "license": "none stated: ask the author", "publish": false},
+  "dms": {"packageId": "aoba.deadmanswitch.core", "name": "The Dead Man's Switch", "author": "AobaKuma, Bread Mo, Bill Doors, KV4EX, Mortis", "workshop": 3819799478, "license": "none stated: ask the author", "publish": false},
+  "dmsexp": {"packageId": "aoba.deadmanswitch.expedition", "name": "The Dead Man's Switch - Expedition", "author": "AobaKuma, Bread Mo, GoGaTio, Mortis", "workshop": 3689879335, "license": "none stated: ask the author", "publish": false},
+  "synthriada": {"packageId": "cephalopod.deadmanswitch.synthriada", "name": "The Dead Man's Switch - Synthriada", "author": "Cephalopod", "workshop": 3835512735, "license": "none stated: ask the author", "publish": false},
+  "ancientcorps": {"packageId": "aoba.deadmanswitch.ancientcorps", "name": "The Dead Man's Switch - AncientCorps", "author": "AobaKuma", "workshop": 3469398006, "license": "none stated: ask the author", "publish": false},
+  "dragoon": {"packageId": "aoba.deadmanswitch.mobiledragoon", "name": "The Dead Man's Switch - MobileDragoon", "author": "AobaKuma", "workshop": 3377130226, "license": "none stated: ask the author", "publish": false},
+  "motorized": {"packageId": "aoba.deadmanswitch.motorized", "name": "The Dead Man's Switch - Motorized", "author": "AobaKuma", "workshop": 3288321439, "license": "none stated: ask the author", "publish": false},
+  "usac": {"packageId": "aoba.usac.core", "name": "Ascension Megacorp", "author": "AobaKuma, Prototype-Alpha, Cephalopod, Liquid, HBD, PolandBall", "workshop": 3678583415, "license": "none stated: ask the author", "publish": false}
 }

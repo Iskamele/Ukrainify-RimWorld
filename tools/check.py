@@ -30,7 +30,7 @@ PRONOUNS = ('pronoun', 'possessive', 'objective')
 LOOKUP_TABLES = {'Case': range(0, 6), 'rules': range(1, 12)}
 SYMBOL = re.compile(r'\[([A-Za-z0-9_]+)\]')
 # [YES], [Guild]: a word in brackets for the reader, not a symbol of the grammar; [DATE] is one the game fills in
-SHOUT = re.compile(r'\[(?!DATE\])(?:[A-Z]+|Guild|set|suggested)\]')
+SHOUT = re.compile(r'\[(?!DATE\])(?:[A-Z]+|Guild)\]')
 TARGET = re.compile(r'\b(Target[ABC])\b')
 TAG = re.compile(r'</?(?:color|b|i|size)\b[^>]*>')
 KEYWORD = re.compile(r'^\s*([A-Za-z0-9_]+)(?:\([^)]*\))?\s*->', re.M)
@@ -94,6 +94,10 @@ def check_row(en, uk, kind='text'):
     conditionals = CONDITIONAL.findall(uk)
     for name, pattern in (('placeholders', SIMPLE), ('symbols', SYMBOL), ('job targets', TARGET)):
         want, got = set(pattern.findall(en if kind == 'list' else SHOUT.sub('', en))), set(pattern.findall(uk))
+        if kind != 'list':  # a tag of the author, [USAC], may stay as it is
+            got -= set(pattern.findall(en)) - want
+        if kind == 'keyed' and name == 'symbols':  # in the interface a word in brackets is text: only [PAWN_x] is a symbol
+            want, got = {w for w in want if '_' in w}, {w for w in got if '_' in w}
         if kind == 'list' and name == 'symbols':
             got -= {k for k in KEYWORD.findall(uk) if k.startswith(HELPER)}
         # a pronoun may be left out: Ukrainian uses a reflexive, {X_gender ? ... : ...} or nothing
