@@ -47,8 +47,14 @@ namespace Ukrainify
                     if (!allowed) return;
                     if (isCollection)
                     {
-                        if (fullList && values != null && values.Any(v => DefInjectionUtility.ShouldCheckMissingInjection(v, field, def)))
+                        if (values == null || !values.Any(v => DefInjectionUtility.ShouldCheckMissingInjection(v, field, def))) return;
+                        if (fullList)
                             Add(def.modContentPack, "list", name, path, string.Join("\n", values.Select(v => v.Replace("\n", "\\n"))));
+                        else // a list whose length must stay: its lines are translated one by one
+                        {
+                            int i = 0;
+                            foreach (var v in values) Add(def.modContentPack, "text", name, path + "." + i++, v ?? "");
+                        }
                     }
                     else if (DefInjectionUtility.ShouldCheckMissingInjection(value, field, def))
                         Add(def.modContentPack, "text", name, path, value);

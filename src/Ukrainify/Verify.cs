@@ -225,6 +225,29 @@ namespace Ukrainify
             var english = GenDefDatabase.AllDefTypesWithDatabases().SelectMany(t => GenDefDatabase.GetAllDefsInDatabaseForDef(t))
                 .Where(d => d.modContentPack?.PackageId == set.PackageId && !d.generated && !d.label.NullOrEmpty() && !d.label.Any(c => c >= 'А' && c <= 'ґ'))
                 .Select(d => $"{d.GetType().Name} {d.defName}={d.label}").ToList();
+            // what the game could translate and still shows in English; a rule without an arrow is a torn paragraph
+            var latin = new System.Collections.Generic.List<string>();
+            var torn = new System.Collections.Generic.List<string>();
+            foreach (var type in GenDefDatabase.AllDefTypesWithDatabases())
+            {
+                DefInjectionUtility.PossibleDefInjectionTraverser visit = (path, normalized, isCollection, value, values, allowed, fullList, field, def) =>
+                {
+                    if (!allowed) return;
+                    foreach (var text in isCollection ? values ?? new string[0] : new[] { value })
+                    {
+                        if (field.Name == "rulesStrings" && text != null && !text.Contains("->")) torn.Add(path);
+                        if (text == null || !DefInjectionUtility.ShouldCheckMissingInjection(text, field, def)) continue;
+                        // the books of a research project without texts of its own: put there by Vanilla Expanded Framework
+                        if (def is ResearchProjectDef && path.Contains(".generalRules.")) continue;
+                        var words = field.Name == "rulesStrings" ? System.Text.RegularExpressions.Regex.Replace(text.Substring(text.IndexOf("->") + 2), @"\[[^\]]*\]", "") : text;
+                        if (words.Any(c => c >= 'a' && c <= 'z') && !text.Any(c => c >= 'А' && c <= 'ґ')) latin.Add($"{path}={text}");
+                    }
+                };
+                foreach (var def in GenDefDatabase.GetAllDefsInDatabaseForDef(type).Where(d => !d.generated && d.modContentPack?.PackageId == set.PackageId).ToList())
+                    try { HarmonyLib.AccessTools.Method(typeof(DefInjectionUtility), "ForEachPossibleDefInjectionInDef").Invoke(null, new object[] { def, visit }); }
+                    catch (System.Exception e) { Log.Message($"[Ukrainify] VERIFY skipped the rest of {def.defName}: {e.InnerException?.Message}"); }
+            }
+            Log.Message($"[Ukrainify] VERIFY still English {set.Id}: {latin.Count}: {string.Join(" / ", latin.Select(l => l.Substring(l.IndexOf('=') + 1)).Distinct().Take(80))}; torn rules {torn.Count}: {string.Join(", ", torn.Distinct().Take(6))}");
             Log.Message($"[Ukrainify] VERIFY mod {set.Id}: {data.Keyed.Count + data.Defs.Count + data.Lists.Count} texts, not in the game {lost.Count}: {string.Join(", ", lost.Take(15))}; labels without Cyrillic {english.Count}: {string.Join(", ", english.Take(15))}");
         }
 
