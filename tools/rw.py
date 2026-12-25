@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCAL = ROOT / 'local'
 TRANSLATION = ROOT / 'translation'
 
-SETS = {
+GAME_SETS = {
     'core': 'ludeon.rimworld',
     'royalty': 'ludeon.rimworld.royalty',
     'ideology': 'ludeon.rimworld.ideology',
@@ -38,6 +38,10 @@ DLC_FOLDER = {
     'odyssey': 'Odyssey',
 }
 
+# Mods by set id: packageId, name, author, license, and whether their texts may be published
+MODS = json.loads((Path(__file__).resolve().parent / 'mods.json').read_text(encoding='utf-8'))
+SETS = {**GAME_SETS, **{set_id: mod['packageId'] for set_id, mod in MODS.items()}}
+
 # Labels of these defs are phrases, verbs or adjectives the game shows by themselves and never
 # puts into a sentence, so they carry no case forms.
 PHRASE_DEFS = {
@@ -51,6 +55,10 @@ PHRASE_DEFS = {
     'SpecialThingFilterDef', 'StatCategoryDef', 'StatDef', 'StorytellerDef', 'StuffCategoryDef', 'TaleDef',
     'StyleItemCategoryDef', 'TattooDef', 'TerrainTemplateDef', 'ThoughtDef', 'TimeAssignmentDef',
     'TrainabilityDef', 'TraitDef', 'TransferableSorterDef', 'WeaponClassDef', 'WorkGiverDef', 'WorkTypeDef',
+    'SongDef',
+    # of mods: nodes of skill and upgrade trees, entries of settings
+    'IsekaiLeveling.SkillTree.PassiveTreeDef', 'IsekaiLeveling.IsekaiTitleDef', 'RimHUD.CustomValueDef',
+    'Flourish.AnimationDef', 'Flourish.WeaponPoseDef', 'Flourish.AuraDef', 'Vehicles.UpgradeTreeDef',
 }
 
 
@@ -85,6 +93,12 @@ def game_data_dir(rimsort_settings=None):
             return candidate
     sys.exit('no Data/Core next to the game folder %s; looked in: %s'
              % (folder, ', '.join(str(c) for c in candidates)))
+
+
+def workshop_dir(rimsort_settings=None):
+    """the Steam Workshop folder of RimSort's current instance"""
+    settings = json.loads(Path(rimsort_settings or RIMSORT_SETTINGS).read_text(encoding='utf-8'))
+    return Path(settings['instances'][settings.get('current_instance', 'Default')]['workshop_folder'])
 
 
 def fingerprint(english):

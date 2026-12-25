@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Ukrainify
 {
-    /// <summary>A translation set shipped with the mod: core, a DLC, later a mod.</summary>
-    public record SetInfo(string Id, string PackageId);
+    /// <summary>A translation set shipped with the mod: core, a DLC or a mod.</summary>
+    public record SetInfo(string Id, string PackageId, string Name = null, bool IsMod = false);
 
     /// <summary>Which sets to apply. Pure, so it is tested outside the game.</summary>
     public static class SetSelector

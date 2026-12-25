@@ -178,5 +178,13 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(info.findtext('defs'), '2')
 
 
+class ShippedSetsTest(unittest.TestCase):
+    def test_a_mod_whose_author_did_not_allow_it_stays_out_of_a_public_build(self):
+        self.assertIn('isekai', build.shipped_sets(unreviewed=True))
+        self.assertNotIn('isekai', build.shipped_sets(unreviewed=False))
+        self.assertIn('weathering', build.shipped_sets(unreviewed=False))
+        self.assertIn('core', build.shipped_sets(unreviewed=False))
+
+
 if __name__ == '__main__':
     unittest.main()

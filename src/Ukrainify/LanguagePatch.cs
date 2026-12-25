@@ -27,16 +27,18 @@ namespace Ukrainify
                 try
                 {
                     applied.Clear();
+                    // the game first: a mod may replace a def of the game, and then its text is the right one
                     foreach (var id in UkrainifyMod.SelectedSets(__instance.folderName))
                     {
                         var data = SetData.Load(UkrainifyMod.SetDir(id));
                         ApplyKeyed(__instance, data);
                         ApplyDefs(__instance, data);
                         foreach (var list in data.Strings) __instance.stringFiles[list.Key] = list.Value;
-                        // Now, for labels the game generates before the second patch (recipes, meat, corpses).
-                        ApplyWordInfo(__instance, data);
+                        data.IsMod = UkrainifyMod.IsMod(id);
                         applied.Add(data);
                     }
+                    // Now, for labels the game generates before the second patch (recipes, meat, corpses).
+                    ApplyWordInfo(__instance);
                 }
                 catch (Exception e)
                 {
@@ -53,7 +55,7 @@ namespace Ukrainify
                 if (!__instance.folderName.StartsWith(SetSelector.UkrainianPrefix, StringComparison.Ordinal)) return;
                 try
                 {
-                    foreach (var data in applied) ApplyWordInfo(__instance, data);
+                    ApplyWordInfo(__instance);
                 }
                 catch (Exception e)
                 {
@@ -213,6 +215,12 @@ namespace Ukrainify
             var created = new DefInjectionPackage.DefInjection { path = path };
             package.injections[path] = created;
             return created;
+        }
+
+        /// <summary>mods first: where a word of theirs is a word of the game too, the game's forms win</summary>
+        static void ApplyWordInfo(LoadedLanguage lang)
+        {
+            foreach (var data in applied.OrderByDescending(d => d.IsMod)) ApplyWordInfo(lang, data);
         }
 
         static void ApplyWordInfo(LoadedLanguage lang, SetData data)

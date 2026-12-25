@@ -22,6 +22,9 @@ namespace Ukrainify
         /// <summary>word list the grammar draws from (Words/Nouns/Animals) → its words</summary>
         public Dictionary<string, List<string>> Strings { get; } = new Dictionary<string, List<string>>();
 
+        /// <summary>a mod's set, not the game's</summary>
+        public bool IsMod { get; set; }
+
         public static readonly string[] GenderNames = { "Male", "Female", "Neuter", "Plural" };
 
         /// <summary>the two characters \n become a line break, as the game does when it reads language files</summary>

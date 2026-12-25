@@ -137,7 +137,7 @@ def sets():
 def load_rules(names, answers):
     """the rules of the defs and of all they include, translated where a translation exists"""
     data = rw.game_data_dir()
-    defs = extract.load_defs([d for d in (data / rw.DLC_FOLDER[s] / 'Defs' for s in rw.SETS) if d.is_dir()])
+    defs = extract.load_defs([d for d in (data / folder / 'Defs' for folder in rw.DLC_FOLDER.values()) if d.is_dir()])
     source, texts = {}, {}
     for _set_id, set_source, set_texts in sets():
         source.update(set_source)

@@ -12,12 +12,15 @@ the English of the masculine ones, names of gods missing from it from the Defs
 
 Word lists (Languages/English/Strings) are added by word_lists().
 
+A mod has no official translation to list its keys. The game lists them: a build with
+UKRAINIFY_DUMP writes local/dump/<packageId>.tsv, and mod_rows() reads it (en_from=game).
+
 Output, one file per set: local/source/<set>.tsv with the columns
 key, src, en, en_from, kind, context, weight. kind is keyed, label, text or list
 (a full-list injection such as rulesStrings, items joined by line breaks).
 
 Usage:
-    python3 tools/extract.py
+    python3 tools/extract.py [set ...]
 """
 import copy
 import re
@@ -312,6 +315,36 @@ def add_deity_names(rows, defs):
     return out
 
 
+DERIVED_DEFS = re.compile(r'(Blueprint|Frame)_')  # the game names them after the thing itself
+CYRILLIC = re.compile('[А-Яа-яІіЇїЄєҐґ]')
+
+
+def mod_rows(set_id, lines, defs=None):
+    """rows of a mod from what the game itself found translatable (src/Ukrainify/Dump.cs):
+    kind, def type or keyed file, path or key, English
+
+    A mod may replace a def of the game; the game has then put its own translation in, and the
+    English comes from the mod's files (defs).
+    """
+    rows, lists = {}, set()
+    for line in lines:
+        kind, context, path, en = (rw.unesc(cell) for cell in line.rstrip('\n').split('\t'))
+        if kind != 'keyed' and DERIVED_DEFS.match(path):
+            continue
+        if CYRILLIC.search(en):
+            en = resolve_def_path(defs or {}, context, path) or ''
+        if kind != 'list':
+            en = en.replace('\n', '\\n')
+        full = '%s|keyed|%s' % (set_id, path) if kind == 'keyed' else '%s|def|%s|%s' % (set_id, context, path)
+        if kind == 'list':
+            lists.add(full)
+        if en.strip():
+            rows[full] = {'src': rw.fingerprint(en), 'en': en, 'en_from': 'game',
+                          'kind': 'keyed' if kind == 'keyed' else kind_of(path, kind == 'list'), 'context': context}
+    # the items of a list that is translated whole
+    return {key: row for key, row in rows.items() if not any(key.startswith(whole + '.') for whole in lists)}
+
+
 LIST_PART_LIMIT = 1500
 
 
@@ -342,8 +375,19 @@ def split_long_lists(rows, limit=LIST_PART_LIMIT):
 
 def main():
     data_dir = rw.game_data_dir()
-    for set_id in rw.SETS:
-        rows = split_long_lists(add_female_titles(extract_set(set_id, data_dir)))
+    dump = rw.LOCAL / 'dump'
+    for set_id in sys.argv[1:] or rw.SETS:
+        if set_id in rw.MODS:
+            path = dump / ('%s.tsv' % rw.SETS[set_id])
+            if not path.exists():
+                print('%-9s no %s: run the game with the UKRAINIFY_DUMP build' % (set_id, path))
+                continue
+            mod_dir = rw.workshop_dir() / str(rw.MODS[set_id]['workshop'])
+            mod_defs = load_defs([data_dir / 'Core' / 'Defs'] + sorted(d for d in mod_dir.rglob('Defs') if d.is_dir() and not re.search(r'/1\.[0-6]/', str(d))))
+            rows = mod_rows(set_id, path.read_text(encoding='utf-8').splitlines(), mod_defs)
+        else:
+            rows = extract_set(set_id, data_dir)
+        rows = split_long_lists(add_female_titles(rows))
         rw.write_tsv(rw.LOCAL / 'source' / ('%s.tsv' % set_id), rows, COLUMNS)
         comment = sum(1 for r in rows.values() if r['en_from'] == 'comment')
         print('%-9s keys %6d  from Defs/Keyed %6d  from comment %5d (%.1f%%)'

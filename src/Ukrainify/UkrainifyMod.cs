@@ -15,16 +15,12 @@ namespace Ukrainify
         readonly UkrainifySettings settings;
         Vector2 scroll;
 
-        /// <summary>Phase 1 sets: Core and the DLC, in the order they appear in the settings.</summary>
-        public static readonly SetInfo[] KnownSets =
-        {
-            new SetInfo("core", "ludeon.rimworld"),
-            new SetInfo("royalty", "ludeon.rimworld.royalty"),
-            new SetInfo("ideology", "ludeon.rimworld.ideology"),
-            new SetInfo("biotech", "ludeon.rimworld.biotech"),
-            new SetInfo("anomaly", "ludeon.rimworld.anomaly"),
-            new SetInfo("odyssey", "ludeon.rimworld.odyssey"),
-        };
+        static IReadOnlyList<SetInfo> knownSets;
+
+        /// <summary>every set in this build</summary>
+        public static IReadOnlyList<SetInfo> KnownSets => knownSets ??= SetCatalog.Read(Path.Combine(Instance.Content.RootDir, "Sets"));
+
+        public static bool IsMod(string id) => KnownSets.Any(s => s.Id == id && s.IsMod);
 
         public UkrainifyMod(ModContentPack content) : base(content)
         {
@@ -37,10 +33,14 @@ namespace Ukrainify
 
         /// <summary>sets shipped in this build whose package the player has loaded</summary>
         public static IEnumerable<SetInfo> AvailableSets() =>
-            KnownSets.Where(s => Directory.Exists(SetDir(s.Id)) && ModsConfig.IsActive(s.PackageId));
+            KnownSets.Where(s => ModsConfig.IsActive(s.PackageId));
 
         public static IReadOnlyList<string> SelectedSets(string languageFolder) =>
+#if UKRAINIFY_DUMP
+            System.Array.Empty<string>();
+#else
             SetSelector.Select(AvailableSets(), ModsConfig.IsActive, Settings.enabled, Settings.sets, languageFolder);
+#endif
 
         public override string SettingsCategory() => "Ukrainify_SettingsCategory".Translate();
 
@@ -66,7 +66,7 @@ namespace Ukrainify
             foreach (var set in available)
             {
                 bool on = settings.IsOn(set.Id);
-                inner.CheckboxLabeled(("Ukrainify_Set_" + set.Id).Translate(), ref on);
+                inner.CheckboxLabeled(set.IsMod ? set.Name : ("Ukrainify_Set_" + set.Id).Translate().ToString(), ref on);
                 settings.sets[set.Id] = on;
                 if (set.Id == "core")
                     inner.Label("Ukrainify_CoreMixNote".Translate());

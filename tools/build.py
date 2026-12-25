@@ -2,7 +2,7 @@
 """Build the mod folder build/Ukrainify/ from the translation.
 
 For each set: build/Ukrainify/Sets/<set>/ with
-    set.xml          packageId and counts
+    set.xml          packageId, name and counts
     Keyed.xml        <li k="Key">text</li>
     DefInjected.xml  <li t="DefType" p="path">text</li>, full lists as <li ...><v>item</v>...</li>
     Strings.xml      <li f="Words/Nouns/Animals"><v>word</v>...</li>: word lists, each only when complete
@@ -157,7 +157,8 @@ def write_set(out, set_id, built):
         shutil.rmtree(out)
     (out / 'Gender').mkdir(parents=True)
     info = ET.Element('Set')
-    for tag, value in (('id', set_id), ('packageId', rw.SETS[set_id]), ('keyed', len(built.keyed)),
+    for tag, value in (('id', set_id), ('packageId', rw.SETS[set_id]),
+                       ('name', rw.MODS[set_id]['name'] if set_id in rw.MODS else rw.DLC_FOLDER[set_id]), ('keyed', len(built.keyed)),
                        ('defs', len(built.defs) + len(built.lists)), ('labels', len(built.case))):
         ET.SubElement(info, tag).text = str(value)
     write_xml(info, out / 'set.xml')
@@ -189,6 +190,11 @@ def write_set(out, set_id, built):
         (out / 'Gender' / ('%s.txt' % name)).write_text('\n'.join(labels) + '\n', encoding='utf-8')
 
 
+def shipped_sets(unreviewed):
+    """a public build has only the mods whose authors allow a translation to be published"""
+    return [s for s in rw.SETS if unreviewed or s not in rw.MODS or rw.MODS[s]['publish']]
+
+
 def install():
     mods = rw.game_data_dir().parent / 'Mods'
     mods.mkdir(exist_ok=True)
@@ -210,7 +216,7 @@ def main():
             shutil.rmtree(OUT / name, ignore_errors=True)
             shutil.copytree(src, OUT / name)
     shutil.rmtree(OUT / 'Sets', ignore_errors=True)
-    for set_id in rw.SETS:
+    for set_id in shipped_sets(unreviewed):
         texts_path = rw.TRANSLATION / 'texts' / ('%s.tsv' % set_id)
         if not texts_path.exists():
             continue

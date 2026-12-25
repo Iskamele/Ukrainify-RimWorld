@@ -186,13 +186,16 @@ def load(set_id):
 
 
 def load_with_core(set_id):
-    """as load, with core behind a DLC: for the names a translator has to know"""
+    """as load, with core behind a DLC, the whole game behind a mod: for the names a translator has to know"""
     source, texts = load(set_id)
     if set_id == 'core':
         return source, texts
-    core, core_texts = load('core')
-    # the DLC first: known_names keeps the first translation it meets
-    return {**source, **core}, {**texts, **core_texts}
+    # the set itself first: known_names keeps the first translation it meets
+    behind = ['core'] if set_id in rw.GAME_SETS else list(rw.GAME_SETS)
+    for other in behind:
+        other_source, other_texts = load(other)
+        source, texts = {**source, **other_source}, {**texts, **other_texts}
+    return source, texts
 
 
 def full(pack_path):

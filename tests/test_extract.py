@@ -213,6 +213,33 @@ class ExtractTest(unittest.TestCase):
         self.assertEqual(rows['core|def|BackstoryDef|Maid1.titleFemale']['en'], 'maid')
         self.assertEqual(len(rows), 7)
 
+    def test_mod_rows_from_the_dump_of_the_game(self):
+        lines = ['text\tThingDef\tLamp.label\tstone lamp', 'text\tThingDef\tLamp.description\tLight.\\n\\nWarm.',
+                 'list\tRulePackDef\tNamer.rulePack.rulesStrings\tr_name->a\\nr_name->b',
+                 'text\tRulePackDef\tNamer.rulePack.rulesStrings.0\tr_name->a',
+                 'text\tMy.Mod.FooDef\tX.label\tfoo', 'keyed\tSettings\tMod_Key\tTurn {0} on']
+        rows = extract.mod_rows('lamps', lines)
+        self.assertEqual(sorted(rows), ['lamps|def|My.Mod.FooDef|X.label', 'lamps|def|RulePackDef|Namer.rulePack.rulesStrings',
+                                        'lamps|def|ThingDef|Lamp.description', 'lamps|def|ThingDef|Lamp.label', 'lamps|keyed|Mod_Key'])
+        self.assertEqual(rows['lamps|def|ThingDef|Lamp.label'], {'src': rw.fingerprint('stone lamp'), 'en': 'stone lamp',
+                                                                 'en_from': 'game', 'kind': 'label', 'context': 'ThingDef'})
+        self.assertEqual(rows['lamps|def|ThingDef|Lamp.description']['en'], 'Light.\\n\\nWarm.')  # as in the DLC tables
+        self.assertEqual(rows['lamps|def|RulePackDef|Namer.rulePack.rulesStrings']['en'], 'r_name->a\nr_name->b')
+        self.assertEqual((rows['lamps|keyed|Mod_Key']['kind'], rows['lamps|keyed|Mod_Key']['context']), ('keyed', 'Settings'))
+
+    def test_mod_rows_leave_out_what_the_game_derives(self):
+        rows = extract.mod_rows('lamps', ['text\tThingDef\tBlueprint_Install_Lamp.label\tlamp(проєкт)',
+                                          'text\tThingDef\tFrame_Lamp.label\tlamp (building)', 'text\tThingDef\tLamp.label\tlamp'])
+        self.assertEqual(list(rows), ['lamps|def|ThingDef|Lamp.label'])
+
+    def test_text_the_game_already_translated_is_read_from_the_defs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, 't.xml').write_text('<Defs><ThingDef><defName>Beam</defName><label>ship beam</label></ThingDef></Defs>', encoding='utf-8')
+            defs = extract.load_defs([Path(folder)])
+        rows = extract.mod_rows('sos', ['text\tThingDef\tBeam.label\tбалка', 'text\tThingDef\tGone.label\tщось'], defs)
+        self.assertEqual({k: (r['en'], r['src']) for k, r in rows.items()},
+                         {'sos|def|ThingDef|Beam.label': ('ship beam', rw.fingerprint('ship beam'))})
+
     def test_deities_with_a_fixed_type_get_their_names(self):
         defs = extract.load_defs([])
         xml = '<Defs><MemeDef><defName>Hindu</defName><fixedDeityNameTypes><li><name>Shiva</name><type>God</type></li></fixedDeityNameTypes></MemeDef></Defs>'
