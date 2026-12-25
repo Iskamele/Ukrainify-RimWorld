@@ -164,9 +164,14 @@ def read_answer(path):
     return answer
 
 
+def terms_for(terms, set_id, corpus):
+    """the glossary entries that occur; a term of a mod (`set`) only in that mod"""
+    return [t for t in terms if t.get('set', set_id) == set_id and occurs(t['en'], corpus)]
+
+
 def write_pack(path, items, names, source, texts):
     corpus = '\n'.join(i['en'] for i in items).lower()
-    terms = [t for t in json.loads(GLOSSARY.read_text(encoding='utf-8')) if occurs(t['en'], corpus)]
+    terms = terms_for(json.loads(GLOSSARY.read_text(encoding='utf-8')), items[0]['keys'][0].split('|', 1)[0], corpus)
     line = lambda x: json.dumps(x, ensure_ascii=False)
     shown = [dict({'n': i['n'], 'en': i['en'].replace('\n', '⏎'), 'key': i['keys'][0].split('|', 2)[2]},
                   **siblings(i, source, texts),

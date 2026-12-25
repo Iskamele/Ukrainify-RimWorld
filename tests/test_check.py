@@ -27,6 +27,19 @@ class CheckRowTest(unittest.TestCase):
         self.assertNotEqual(check.check_row('A\\nB', 'А Б'), [])
         self.assertNotEqual(check.check_row('Drink', 'Випити {1}'), [])
 
+    def test_brand_may_get_the_capital_the_english_forgot(self):
+        self.assertEqual(check.check_row('gestate talus mk02', 'виростити Talus Mk02'), [])
+        self.assertNotEqual(check.check_row('gestate talus', 'виростити Tallus'), [])
+
+    def test_a_shouted_word_in_brackets_is_no_symbol(self):
+        self.assertEqual(check.check_row('It answers [YES], [REDACTED].', 'Відповідь: [ТАК], [ВИЛУЧЕНО].'), [])
+        self.assertEqual(check.check_row('[Guild] A new hunt', '[Гільдія] Нове полювання', 'keyed'), [])
+        self.assertNotEqual(check.check_row('r->[YES] [x]', 'r->[ТАК] [x]', 'list'), [])
+        self.assertNotEqual(check.check_row('[PAWN_nameDef] ate', 'Їсть'), [])
+
+    def test_latin_right_after_a_written_line_break_is_known(self):
+        self.assertEqual(check.check_row('Bounty:\\nSS-Rank', 'Винагорода:\\nранг SS'), [])
+
     def test_lookup_allowed(self):
         self.assertEqual(check.check_row('Drink {0}', 'Випити {lookup: {0}; Case; 3}'), [])
 

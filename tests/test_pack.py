@@ -78,6 +78,12 @@ class PackTest(unittest.TestCase):
         items = pack.group(source, {}, ['RulePackDef@Combat_', 'RulePackDef@Damage_'], names=False)
         self.assertEqual([i['en'] for i in items], ['r->Combat_Hit', 'r->Damage_Cut'])
 
+    def test_terms_of_a_mod_stay_with_the_mod(self):
+        terms = [{'en': 'lamp', 'uk': 'лампа'}, {'en': 'shade', 'uk': 'абажур', 'set': 'lamps'}, {'en': 'light', 'uk': 'сяйво', 'set': 'other'}]
+        found = lambda set_id: [t['en'] for t in pack.terms_for(terms, set_id, 'a lamp with a shade and light')]
+        self.assertEqual(found('lamps'), ['lamp', 'shade'])
+        self.assertEqual(found('core'), ['lamp'])
+
     def test_word_list_is_a_context(self):
         source = {'core|str|Words/Nouns/Animals|cat': {'src': 'a', 'en': 'cat', 'kind': 'label', 'context': 'Words/Nouns/Animals'},
                   'core|str|Words/Adjectives/Large|huge': {'src': 'a', 'en': 'huge', 'kind': 'text', 'context': 'Words/Adjectives/Large'}}

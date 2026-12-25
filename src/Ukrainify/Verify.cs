@@ -148,6 +148,7 @@ namespace Ukrainify
                     Say("r_logentry", 20, one.defName);
             }
             if (ModsConfig.IdeologyActive) Religions(300);
+            foreach (var set in UkrainifyMod.AvailableSets().Where(s => s.IsMod)) ModTexts(set);
             foreach (var dlc in new[] { "royalty", "biotech", "odyssey", "anomaly", "ideology" })
             {
                 var latin = GenDefDatabase.AllDefTypesWithDatabases().SelectMany(t => GenDefDatabase.GetAllDefsInDatabaseForDef(t))
@@ -163,6 +164,26 @@ namespace Ukrainify
             Log.Message($"[Ukrainify] VERIFY quests, five pigs={"Прихистити 5 {lookup: {0}; Case; 1}".Formatted("свині")}");
             foreach (var topic in new[] { "приручення тварин", "те, як приручається вовк", "вовк: друг чи ворог" })
                 Log.Message($"[Ukrainify] VERIFY topic={"говорять про {lookup: {0}; Case; 3}".Formatted(topic)}");
+        }
+
+        /// <summary>
+        /// Every text of a mod's set must be in the game: Keyed as it is, a def's text at its path; and
+        /// what the mod still shows in English (new texts, texts made in its code) is counted.
+        /// </summary>
+        private static void ModTexts(SetInfo set)
+        {
+            var data = SetData.Load(UkrainifyMod.SetDir(set.Id));
+            var lang = LanguageDatabase.activeLanguage;
+            var lost = data.Keyed.Where(k => !lang.keyedReplacements.TryGetValue(k.Key, out var r) || r.value != k.Value).Select(k => k.Key).ToList();
+            var injected = lang.defInjections.SelectMany(p => p.injections.Values).ToLookup(i => i.path);
+            foreach (var (type, path, text) in data.Defs)
+                if (!injected[path].Any(i => i.injected && i.injection == text)) lost.Add(type + "|" + path);
+            foreach (var (type, path, items) in data.Lists)
+                if (!injected[path].Any(i => i.injected && i.fullListInjection != null)) lost.Add(type + "|" + path);
+            var english = GenDefDatabase.AllDefTypesWithDatabases().SelectMany(t => GenDefDatabase.GetAllDefsInDatabaseForDef(t))
+                .Where(d => d.modContentPack?.PackageId == set.PackageId && !d.generated && !d.label.NullOrEmpty() && !d.label.Any(c => c >= 'А' && c <= 'ґ'))
+                .Select(d => $"{d.GetType().Name} {d.defName}={d.label}").ToList();
+            Log.Message($"[Ukrainify] VERIFY mod {set.Id}: {data.Keyed.Count + data.Defs.Count + data.Lists.Count} texts, not in the game {lost.Count}: {string.Join(", ", lost.Take(15))}; labels without Cyrillic {english.Count}: {string.Join(", ", english.Take(15))}");
         }
 
         /// <summary>

@@ -29,6 +29,8 @@ CONDITIONAL = re.compile(r'\{([A-Za-z0-9]+)_([A-Za-z0-9_]+)\s*\?')
 PRONOUNS = ('pronoun', 'possessive', 'objective')
 LOOKUP_TABLES = {'Case': range(0, 6), 'rules': range(1, 12)}
 SYMBOL = re.compile(r'\[([A-Za-z0-9_]+)\]')
+# [YES], [Guild]: a word in brackets for the reader, not a symbol of the grammar; [DATE] is one the game fills in
+SHOUT = re.compile(r'\[(?!DATE\])(?:[A-Z]+|Guild)\]')
 TARGET = re.compile(r'\b(Target[ABC])\b')
 TAG = re.compile(r'</?(?:color|b|i|size)\b[^>]*>')
 KEYWORD = re.compile(r'^\s*([A-Za-z0-9_]+)(?:\([^)]*\))?\s*->', re.M)
@@ -74,7 +76,8 @@ LATIN_ALLOWED = {'Shift', 'Alt', 'Ctrl', 'http', 'def'}
 def stray_latin(en, uk):
     """Latin words of the translation that the English does not have: a lost placeholder, a typo"""
     found = set(LATIN.findall(RULE_HEAD.sub(' ', CODE.sub(' ', uk))))
-    return found - set(re.findall(r'[A-Za-z]+', en)) - LATIN_ALLOWED
+    known = {word.lower() for word in re.findall(r'[A-Za-z]+', en.replace('\\n', ' '))}
+    return {word for word in found if word.lower() not in known} - LATIN_ALLOWED
 
 
 def conditions(s):
@@ -90,7 +93,7 @@ def check_row(en, uk, kind='text'):
         return ['empty translation']
     conditionals = CONDITIONAL.findall(uk)
     for name, pattern in (('placeholders', SIMPLE), ('symbols', SYMBOL), ('job targets', TARGET)):
-        want, got = set(pattern.findall(en)), set(pattern.findall(uk))
+        want, got = set(pattern.findall(en if kind == 'list' else SHOUT.sub('', en))), set(pattern.findall(uk))
         if kind == 'list' and name == 'symbols':
             got -= {k for k in KEYWORD.findall(uk) if k.startswith(HELPER)}
         # a pronoun may be left out: Ukrainian uses a reflexive, {X_gender ? ... : ...} or nothing
