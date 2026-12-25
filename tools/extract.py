@@ -319,18 +319,19 @@ DERIVED_DEFS = re.compile(r'(Blueprint|Frame)_')  # the game names them after th
 CYRILLIC = re.compile('[А-Яа-яІіЇїЄєҐґ]')
 
 
-def mod_rows(set_id, lines, defs=None, skip=None):
+def mod_rows(set_id, lines, defs=None, skip=None, taken=()):
     """rows of a mod from what the game itself found translatable (src/Ukrainify/Dump.cs):
     kind, def type or keyed file, path or key, English
 
     A mod may replace a def of the game; the game has then put its own translation in, and the
     English comes from the mod's files (defs). skip = {'key': regex, 'text': regex}: what we leave in English.
+    taken = keyed names of the game: a mod that redefines one must not change the word everywhere
     """
     skipped = lambda path, en: skip and (re.search(skip['key'], path) or re.search(skip['text'], en))
     rows, lists = {}, set()
     for line in lines:
         kind, context, path, en = (rw.unesc(cell) for cell in line.rstrip('\n').split('\t'))
-        if kind != 'keyed' and DERIVED_DEFS.match(path) or skipped(path, en):
+        if kind != 'keyed' and DERIVED_DEFS.match(path) or kind == 'keyed' and path in taken or skipped(path, en):
             continue
         if CYRILLIC.search(en):
             en = resolve_def_path(defs or {}, context, path) or ''
@@ -374,6 +375,12 @@ def split_long_lists(rows, limit=LIST_PART_LIMIT):
     return out
 
 
+def game_keys(overrides=None):
+    """keyed names of the game and its DLC, but for those a mod rewrites on purpose (overrides: a regex)"""
+    names = {key.split('|')[-1] for s in rw.GAME_SETS for key in rw.read_tsv(rw.LOCAL / 'source' / ('%s.tsv' % s)) if '|keyed|' in key}
+    return {name for name in names if not (overrides and re.fullmatch(overrides, name))}
+
+
 def main():
     data_dir = rw.game_data_dir()
     dump = rw.LOCAL / 'dump'
@@ -385,7 +392,8 @@ def main():
                 continue
             mod_dir = rw.workshop_dir() / str(rw.MODS[set_id]['workshop'])
             mod_defs = load_defs([data_dir / 'Core' / 'Defs'] + sorted(d for d in mod_dir.rglob('Defs') if d.is_dir() and not re.search(r'/1\.[0-6]/', str(d))))
-            rows = mod_rows(set_id, path.read_text(encoding='utf-8').splitlines(), mod_defs, rw.MODS[set_id].get('skip'))
+            mod = rw.MODS[set_id]
+            rows = mod_rows(set_id, path.read_text(encoding='utf-8').splitlines(), mod_defs, mod.get('skip'), game_keys(mod.get('overrides')))
         else:
             rows = extract_set(set_id, data_dir)
         rows = split_long_lists(add_female_titles(rows))
