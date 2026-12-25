@@ -29,5 +29,8 @@
   "deeper": {"packageId": "shashlichnik.deepanddeeper", "name": "Deep And Deeper", "author": "Shashlichnik", "workshop": 3509420021, "license": "MIT", "publish": true},
   "statsdesc": {"packageId": "mlie.relevantstatsindescription", "name": "Relevant Stats In Description", "author": "Mlie", "workshop": 2692669482, "license": "MIT", "publish": true},
   "horizon": {"packageId": "jongsh.endlesshorizon", "name": "Endless Horizon", "author": "Jongsh", "workshop": 3842486043, "license": "own: a standalone translation mod may be published", "publish": true},
-  "babycarry": {"packageId": "b4ttl3m3ds.simplebabycarry", "name": "SimpleBabyCarry", "author": "B4ttl3m3d, Pumpkinlass", "workshop": 3692756679, "license": "none stated: ask the author", "publish": false}
+  "babycarry": {"packageId": "b4ttl3m3ds.simplebabycarry", "name": "SimpleBabyCarry", "author": "B4ttl3m3d, Pumpkinlass", "workshop": 3692756679, "license": "none stated: ask the author", "publish": false},
+  "dubsperf": {"packageId": "dubwise.dubsperformanceanalyzer.steam", "name": "Dubs Performance Analyzer", "author": "Dubwise", "workshop": 2038874626, "license": "none stated: ask the author", "publish": false},
+  "allowtool": {"packageId": "unlimitedhugs.allowtool", "name": "Allow Tool (1.7 Continue)", "author": "UnlimitedHugs, Soaringcrowz", "workshop": 3852298504, "license": "none stated: ask the author", "publish": false},
+  "powerpoles": {"packageId": "co.uk.epicguru.rimforgepoles", "name": "Power Poles", "author": "Epicguru (James B)", "workshop": 2507086460, "license": "none stated: ask the author", "publish": false, "skip": {"key": "^RF\\.(?!LDP\\.|PowerPoleName|WallConnector)|^RFS\\.(?!Cable|CatCables|Default|Header|No$|Yes$|ShowAdvanced)", "text": "(?!)"}, "skipWhy": "left over from RimForge, which this mod was cut out of; nothing in the mod shows them"}
 }
