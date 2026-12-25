@@ -23,5 +23,8 @@
   "archotechplus": {"packageId": "mlie.archotechplus", "name": "Archotech+ (Continued)", "author": "Biscuit, Mlie", "workshop": 2270493883, "license": "MIT", "publish": true},
   "minutiae": {"packageId": "mlie.blockunwantedminutiae", "name": "Block Unwanted Minutiae (Continued)", "author": "mr_chimick, Mlie", "workshop": 3278213153, "license": "MIT", "publish": true},
   "markpawn": {"packageId": "mlie.markthatpawn", "name": "Mark That Pawn", "author": "Mlie", "workshop": 3056996662, "license": "MIT", "publish": true},
-  "beliar": {"packageId": "elsov.beliar", "name": "Beliar Xenotype", "author": "Sovereign, Elseud", "workshop": 3237072670, "license": "CC BY 4.0", "publish": true}
+  "beliar": {"packageId": "elsov.beliar", "name": "Beliar Xenotype", "author": "Sovereign, Elseud", "workshop": 3237072670, "license": "CC BY 4.0", "publish": true},
+  "fieldtents": {"packageId": "lordfelix.fieldtents", "name": "Field Tents", "author": "lordfelix", "workshop": 3823513030, "license": "MIT", "publish": true},
+  "yart": {"packageId": "seohyeon.yart", "name": "Yet Another Research Tree (YART)", "author": "SeoHyeon", "workshop": 3745434121, "license": "MIT", "publish": true},
+  "deeper": {"packageId": "shashlichnik.deepanddeeper", "name": "Deep And Deeper", "author": "Shashlichnik", "workshop": 3509420021, "license": "MIT", "publish": true}
 }
