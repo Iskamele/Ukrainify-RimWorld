@@ -319,17 +319,18 @@ DERIVED_DEFS = re.compile(r'(Blueprint|Frame)_')  # the game names them after th
 CYRILLIC = re.compile('[А-Яа-яІіЇїЄєҐґ]')
 
 
-def mod_rows(set_id, lines, defs=None):
+def mod_rows(set_id, lines, defs=None, skip=None):
     """rows of a mod from what the game itself found translatable (src/Ukrainify/Dump.cs):
     kind, def type or keyed file, path or key, English
 
     A mod may replace a def of the game; the game has then put its own translation in, and the
-    English comes from the mod's files (defs).
+    English comes from the mod's files (defs). skip = {'key': regex, 'text': regex}: what we leave in English.
     """
+    skipped = lambda path, en: skip and (re.search(skip['key'], path) or re.search(skip['text'], en))
     rows, lists = {}, set()
     for line in lines:
         kind, context, path, en = (rw.unesc(cell) for cell in line.rstrip('\n').split('\t'))
-        if kind != 'keyed' and DERIVED_DEFS.match(path):
+        if kind != 'keyed' and DERIVED_DEFS.match(path) or skipped(path, en):
             continue
         if CYRILLIC.search(en):
             en = resolve_def_path(defs or {}, context, path) or ''
@@ -384,7 +385,7 @@ def main():
                 continue
             mod_dir = rw.workshop_dir() / str(rw.MODS[set_id]['workshop'])
             mod_defs = load_defs([data_dir / 'Core' / 'Defs'] + sorted(d for d in mod_dir.rglob('Defs') if d.is_dir() and not re.search(r'/1\.[0-6]/', str(d))))
-            rows = mod_rows(set_id, path.read_text(encoding='utf-8').splitlines(), mod_defs)
+            rows = mod_rows(set_id, path.read_text(encoding='utf-8').splitlines(), mod_defs, rw.MODS[set_id].get('skip'))
         else:
             rows = extract_set(set_id, data_dir)
         rows = split_long_lists(add_female_titles(rows))

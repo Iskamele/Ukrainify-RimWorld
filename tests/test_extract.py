@@ -232,6 +232,11 @@ class ExtractTest(unittest.TestCase):
                                           'text\tThingDef\tFrame_Lamp.label\tlamp (building)', 'text\tThingDef\tLamp.label\tlamp'])
         self.assertEqual(list(rows), ['lamps|def|ThingDef|Lamp.label'])
 
+    def test_mod_rows_leave_out_what_we_do_not_translate(self):
+        lines = ['keyed\tK\tDialect_Sub_1\tafraid|feart', 'keyed\tK\tAdult\tNeeds OtherMod.', 'keyed\tK\tRoom\tRoom']
+        rows = extract.mod_rows('hotel', lines, skip={'key': '_Sub_', 'text': 'OtherMod'})
+        self.assertEqual(list(rows), ['hotel|keyed|Room'])
+
     def test_text_the_game_already_translated_is_read_from_the_defs(self):
         with tempfile.TemporaryDirectory() as folder:
             Path(folder, 't.xml').write_text('<Defs><ThingDef><defName>Beam</defName><label>ship beam</label></ThingDef></Defs>', encoding='utf-8')

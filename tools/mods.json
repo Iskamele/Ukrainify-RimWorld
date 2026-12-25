@@ -1,12 +1,12 @@
 {
-  "weathering": {"packageId": "jongsh.weathering", "name": "Weathering", "author": "Jongsh", "workshop": 3850358035,
-    "license": "own: a standalone translation mod may be published", "publish": true},
-  "flourish": {"packageId": "astryl.flourish", "name": "Flourish - Combat Animations", "author": "astryl", "workshop": 3793154978,
-    "license": "MIT", "publish": true},
-  "urmc": {"packageId": "pphhyy.urmc", "name": "URMC", "author": "pphhyy", "workshop": 3373838883,
-    "license": "MIT", "publish": true},
-  "sos2": {"packageId": "kentington.saveourship2", "name": "Save Our Ship 2", "author": "Kentington, Thain, SonicTHI", "workshop": 1909914131,
-    "license": "CC BY-NC-SA 4.0", "publish": true},
-  "isekai": {"packageId": "jellycreative.isekaileveling", "name": "ISEKAI RPG LEVELING", "author": "Jelly Creative", "workshop": 3657580708,
-    "license": "none stated: ask the author", "publish": false}
+  "weathering": {"packageId": "jongsh.weathering", "name": "Weathering", "author": "Jongsh", "workshop": 3850358035, "license": "own: a standalone translation mod may be published", "publish": true},
+  "flourish": {"packageId": "astryl.flourish", "name": "Flourish - Combat Animations", "author": "astryl", "workshop": 3793154978, "license": "MIT", "publish": true},
+  "urmc": {"packageId": "pphhyy.urmc", "name": "URMC", "author": "pphhyy", "workshop": 3373838883, "license": "MIT", "publish": true},
+  "sos2": {"packageId": "kentington.saveourship2", "name": "Save Our Ship 2", "author": "Kentington, Thain, SonicTHI", "workshop": 1909914131, "license": "CC BY-NC-SA 4.0", "publish": true},
+  "isekai": {"packageId": "jellycreative.isekaileveling", "name": "ISEKAI RPG LEVELING", "author": "Jelly Creative", "workshop": 3657580708, "license": "none stated: ask the author", "publish": false},
+  "hotels": {"packageId": "robtrg.hotelsandrecreation", "name": "Hotels and Recreation", "author": "RobTheRobotGuard", "workshop": 3814336747, "license": "MIT", "publish": true, "skip": {"key": "_Speech_\\w+_Sub_\\d+$|_Speech_(British|Scottish|Scouse|Yorkie)_(Pre|Post)_|Erotic|Bdsm|Onahole|Brothel|Gout|SexWork|Offenders|_Fragile|VipNight|SingleSex|FirstTimers|_Bachelor|_Orientation|EnableRJW|IntInfo_Adult|RimworldAnimations", "text": "(?i)\\bsex\\b|sexual|brothel|onahole|bondage|RimJobWorld|\\bRJW\\b|rapist|\\brape\\b"}, "skipWhy": "English dialects (word replacements that work on English only); texts shown only with the adult mod RimJobWorld"},
+  "shaders": {"packageId": "assssssqwww.visualtweaks", "name": "More Shader Visuals", "author": "assssssqwww", "workshop": 3835938747, "license": "MIT", "publish": true},
+  "rimsilo": {"packageId": "mlie.rimsilo", "name": "RimSilo (Continued)", "author": "user19990313", "workshop": 2832382534, "license": "MIT", "publish": true},
+  "wvc": {"packageId": "wvc.sergkart.races.biotech", "name": "WVC - Xenotypes and Genes", "author": "Sergkart", "workshop": 2886992038, "license": "none stated: ask the author", "publish": false},
+  "guild": {"packageId": "poupun.guildfactionaddon", "name": "GUILD FACTION ADD-ON - Isekai RPG Leveling", "author": "Poupun", "workshop": 3718568958, "license": "none stated: ask the author", "publish": false}
 }
