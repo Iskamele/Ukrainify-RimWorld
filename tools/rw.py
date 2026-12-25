@@ -38,8 +38,19 @@ DLC_FOLDER = {
     'odyssey': 'Odyssey',
 }
 
-# Mods by set id: packageId, name, author, license, and whether their texts may be published
-MODS = json.loads((Path(__file__).resolve().parent / 'mods.json').read_text(encoding='utf-8'))
+
+
+def load_mods(path):
+    """mods by set id: packageId, name, author, license, whether their texts may be published;
+    the list is kept with the translations, and without it there is only the game"""
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+
+
+def phrase_defs(mods):
+    return {name for mod in mods.values() for name in mod.get('phraseDefs', ())}
+
+
+MODS = load_mods(TRANSLATION / 'mods.json')
 SETS = {**GAME_SETS, **{set_id: mod['packageId'] for set_id, mod in MODS.items()}}
 
 # Labels of these defs are phrases, verbs or adjectives the game shows by themselves and never
@@ -56,10 +67,7 @@ PHRASE_DEFS = {
     'StyleItemCategoryDef', 'TattooDef', 'TerrainTemplateDef', 'ThoughtDef', 'TimeAssignmentDef',
     'TrainabilityDef', 'TraitDef', 'TransferableSorterDef', 'WeaponClassDef', 'WorkGiverDef', 'WorkTypeDef',
     'SongDef',
-    # of mods: nodes of skill and upgrade trees, entries of settings
-    'IsekaiLeveling.SkillTree.PassiveTreeDef', 'IsekaiLeveling.IsekaiTitleDef', 'RimHUD.CustomValueDef',
-    'WVC_XenotypesAndGenes.SkillsGeneTemplateDef', 'Flourish.AnimationDef', 'Flourish.WeaponPoseDef', 'Flourish.AuraDef', 'Vehicles.UpgradeTreeDef',
-}
+} | phrase_defs(MODS)
 
 
 def needs_forms(key):

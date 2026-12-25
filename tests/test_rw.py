@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
 import rw  # noqa: E402
@@ -52,16 +53,19 @@ class SetsTest(unittest.TestCase):
         self.assertEqual(rw.SETS['odyssey'], 'ludeon.rimworld.odyssey')
         self.assertEqual(set(rw.GAME_SETS), set(rw.DLC_FOLDER))
         self.assertEqual(list(rw.SETS)[:6], list(rw.GAME_SETS))  # the game first, then the mods
-        self.assertEqual(rw.SETS['weathering'], 'jongsh.weathering')
         self.assertTrue(all({'packageId', 'name', 'author', 'license', 'publish'} <= set(m) for m in rw.MODS.values()))
         self.assertEqual(rw.DLC_FOLDER['biotech'], 'Biotech')
 
 
 class NeedsFormsTest(unittest.TestCase):
     def test_names_shown_alone_in_mods_need_none(self):
-        for key in ('isekai|def|IsekaiLeveling.SkillTree.PassiveTreeDef|A.nodes.3.label', 'flourish|def|Flourish.AnimationDef|A.label',
-                    'sos2|def|Vehicles.UpgradeTreeDef|T.nodes.1.label'):
-            self.assertFalse(rw.needs_forms(key), key)
+        mods = {'lamps': {'phraseDefs': ['Lamps.TreeDef']}}
+        with mock.patch.object(rw, 'PHRASE_DEFS', rw.PHRASE_DEFS | rw.phrase_defs(mods)):
+            self.assertFalse(rw.needs_forms('lamps|def|Lamps.TreeDef|A.nodes.3.label'))
+        self.assertTrue(rw.needs_forms('lamps|def|Lamps.TreeDef|A.nodes.3.label'))
+
+    def test_without_the_list_of_mods_there_is_only_the_game(self):
+        self.assertEqual(rw.load_mods(Path('/nonexistent/mods.json')), {})
 
     def test_nouns_need_forms(self):
         for key in ('core|def|ThingDef|Beer.label', 'core|def|HediffDef|Flu.label', 'odyssey|def|GeneDef|X.label'):

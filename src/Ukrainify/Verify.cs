@@ -237,7 +237,7 @@ namespace Ukrainify
                     {
                         if (field.Name == "rulesStrings" && text != null && !text.Contains("->")) torn.Add(path);
                         if (text == null || !DefInjectionUtility.ShouldCheckMissingInjection(text, field, def)) continue;
-                        // the books of a research project without texts of its own: put there by Vanilla Expanded Framework
+                        // the books of a research project without texts of its own: another mod puts them there
                         if (def is ResearchProjectDef && path.Contains(".generalRules.")) continue;
                         var words = field.Name == "rulesStrings" ? System.Text.RegularExpressions.Regex.Replace(text.Substring(text.IndexOf("->") + 2), @"\[[^\]]*\]", "") : text;
                         if (words.Any(c => c >= 'a' && c <= 'z') && !text.Any(c => c >= 'А' && c <= 'ґ')) latin.Add($"{path}={text}");

@@ -3,6 +3,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
 import build  # noqa: E402
@@ -180,10 +181,10 @@ class BuildTest(unittest.TestCase):
 
 class ShippedSetsTest(unittest.TestCase):
     def test_a_mod_whose_author_did_not_allow_it_stays_out_of_a_public_build(self):
-        self.assertIn('isekai', build.shipped_sets(unreviewed=True))
-        self.assertNotIn('isekai', build.shipped_sets(unreviewed=False))
-        self.assertIn('weathering', build.shipped_sets(unreviewed=False))
-        self.assertIn('core', build.shipped_sets(unreviewed=False))
+        mods = {'closed': {'publish': False}, 'open': {'publish': True}}
+        with mock.patch.object(build.rw, 'MODS', mods), mock.patch.object(build.rw, 'SETS', ['core', 'closed', 'open']):
+            self.assertEqual(build.shipped_sets(unreviewed=True), ['core', 'closed', 'open'])
+            self.assertEqual(build.shipped_sets(unreviewed=False), ['core', 'open'])
 
 
 if __name__ == '__main__':
