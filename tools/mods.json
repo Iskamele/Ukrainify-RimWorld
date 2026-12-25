@@ -26,5 +26,8 @@
   "beliar": {"packageId": "elsov.beliar", "name": "Beliar Xenotype", "author": "Sovereign, Elseud", "workshop": 3237072670, "license": "CC BY 4.0", "publish": true},
   "fieldtents": {"packageId": "lordfelix.fieldtents", "name": "Field Tents", "author": "lordfelix", "workshop": 3823513030, "license": "MIT", "publish": true},
   "yart": {"packageId": "seohyeon.yart", "name": "Yet Another Research Tree (YART)", "author": "SeoHyeon", "workshop": 3745434121, "license": "MIT", "publish": true},
-  "deeper": {"packageId": "shashlichnik.deepanddeeper", "name": "Deep And Deeper", "author": "Shashlichnik", "workshop": 3509420021, "license": "MIT", "publish": true}
+  "deeper": {"packageId": "shashlichnik.deepanddeeper", "name": "Deep And Deeper", "author": "Shashlichnik", "workshop": 3509420021, "license": "MIT", "publish": true},
+  "statsdesc": {"packageId": "mlie.relevantstatsindescription", "name": "Relevant Stats In Description", "author": "Mlie", "workshop": 2692669482, "license": "MIT", "publish": true},
+  "horizon": {"packageId": "jongsh.endlesshorizon", "name": "Endless Horizon", "author": "Jongsh", "workshop": 3842486043, "license": "own: a standalone translation mod may be published", "publish": true},
+  "babycarry": {"packageId": "b4ttl3m3ds.simplebabycarry", "name": "SimpleBabyCarry", "author": "B4ttl3m3d, Pumpkinlass", "workshop": 3692756679, "license": "none stated: ask the author", "publish": false}
 }
