@@ -35,5 +35,8 @@
   "powerpoles": {"packageId": "co.uk.epicguru.rimforgepoles", "name": "Power Poles", "author": "Epicguru (James B)", "workshop": 2507086460, "license": "none stated: ask the author", "publish": false, "skip": {"key": "^RF\\.(?!LDP\\.|PowerPoleName|WallConnector)|^RFS\\.(?!Cable|CatCables|Default|Header|No$|Yes$|ShowAdvanced)", "text": "(?!)"}, "skipWhy": "left over from RimForge, which this mod was cut out of; nothing in the mod shows them"},
   "shapes": {"packageId": "merthsoft.designatorshapes", "name": "Designator Shapes", "author": "merthsoft", "workshop": 1235181370, "license": "none stated: ask the author", "publish": false},
   "leadership": {"packageId": "pb3n.simpleleadership", "name": "Simple Leadership", "author": "pb3n, Taranchuk", "workshop": 3668307448, "license": "none stated: ask the author", "publish": false},
-  "gtgtrader": {"packageId": "teiwaz.gtgtradercore", "name": "GTG Trader Core", "author": "Teiwaz", "workshop": 3682209120, "license": "none stated: ask the author", "publish": false}
+  "gtgtrader": {"packageId": "teiwaz.gtgtradercore", "name": "GTG Trader Core", "author": "Teiwaz", "workshop": 3682209120, "license": "none stated: ask the author", "publish": false},
+  "rimefeller": {"packageId": "dubwise.rimefeller", "name": "Rimefeller", "author": "Dubwise", "workshop": 1321849735, "license": "none stated: ask the author", "publish": false},
+  "archotechexp": {"packageId": "teok25.archotechexpanded", "name": "Archotech Expanded", "author": "Teok25", "workshop": 1442734859, "license": "none stated: ask the author", "publish": false},
+  "capsule": {"packageId": "noob.compactcapsule", "name": "Compact Capsule", "author": "Noob", "workshop": 3801543939, "license": "none stated: ask the author", "publish": false}
 }
