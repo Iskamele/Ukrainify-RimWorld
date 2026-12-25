@@ -58,7 +58,7 @@ PHRASE_DEFS = {
     'SongDef',
     # of mods: nodes of skill and upgrade trees, entries of settings
     'IsekaiLeveling.SkillTree.PassiveTreeDef', 'IsekaiLeveling.IsekaiTitleDef', 'RimHUD.CustomValueDef',
-    'Flourish.AnimationDef', 'Flourish.WeaponPoseDef', 'Flourish.AuraDef', 'Vehicles.UpgradeTreeDef',
+    'WVC_XenotypesAndGenes.SkillsGeneTemplateDef', 'Flourish.AnimationDef', 'Flourish.WeaponPoseDef', 'Flourish.AuraDef', 'Vehicles.UpgradeTreeDef',
 }
 
 

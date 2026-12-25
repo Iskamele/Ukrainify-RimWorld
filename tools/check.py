@@ -30,7 +30,7 @@ PRONOUNS = ('pronoun', 'possessive', 'objective')
 LOOKUP_TABLES = {'Case': range(0, 6), 'rules': range(1, 12)}
 SYMBOL = re.compile(r'\[([A-Za-z0-9_]+)\]')
 # [YES], [Guild]: a word in brackets for the reader, not a symbol of the grammar; [DATE] is one the game fills in
-SHOUT = re.compile(r'\[(?!DATE\])(?:[A-Z]+|Guild)\]')
+SHOUT = re.compile(r'\[(?!DATE\])(?:[A-Z]+|Guild|set|suggested)\]')
 TARGET = re.compile(r'\b(Target[ABC])\b')
 TAG = re.compile(r'</?(?:color|b|i|size)\b[^>]*>')
 KEYWORD = re.compile(r'^\s*([A-Za-z0-9_]+)(?:\([^)]*\))?\s*->', re.M)

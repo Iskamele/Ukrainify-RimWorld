@@ -147,6 +147,9 @@ def spread(items, answer, source):
         if item['n'] not in answer:
             continue
         uk, forms = answer[item['n']]
+        if item['kind'] != 'list':
+            en = item['en']  # the answer is read without the spaces at its ends
+            uk = en[:len(en) - len(en.lstrip(' '))] + uk.strip(' ') + en[len(en.rstrip(' ')):]
         for key in item['keys']:
             out.append('%s\t%s\t%s' % (key, rw.esc(uk), source[key]['src']))
             if forms:

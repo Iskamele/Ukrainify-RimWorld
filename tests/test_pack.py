@@ -84,6 +84,14 @@ class PackTest(unittest.TestCase):
         self.assertEqual(found('lamps'), ['lamp', 'shade'])
         self.assertEqual(found('core'), ['lamp'])
 
+    def test_edge_spaces_come_back_from_the_english(self):
+        # answers are read without them, and "Energy: " stands before a number
+        items = [{'n': '1', 'en': 'Energy: ', 'keys': ['m|keyed|E'], 'kind': 'text'}, {'n': '2', 'en': ', ', 'keys': ['m|keyed|J'], 'kind': 'text'},
+                 {'n': '3', 'en': 'a->b ', 'keys': ['m|def|RulePackDef|R.x'], 'kind': 'list'}]
+        source = {k: {'src': 's', 'en': i['en']} for i in items for k in i['keys']}
+        batch = pack.spread(items, {'1': ('Енергія:', ''), '2': (',', ''), '3': ('a->б', '')}, source)
+        self.assertEqual(batch, ['m|keyed|E\tЕнергія: \ts', 'm|keyed|J\t, \ts', 'm|def|RulePackDef|R.x\ta->б\ts'])
+
     def test_word_list_is_a_context(self):
         source = {'core|str|Words/Nouns/Animals|cat': {'src': 'a', 'en': 'cat', 'kind': 'label', 'context': 'Words/Nouns/Animals'},
                   'core|str|Words/Adjectives/Large|huge': {'src': 'a', 'en': 'huge', 'kind': 'text', 'context': 'Words/Adjectives/Large'}}
