@@ -17,5 +17,8 @@
   "ancientcorps": {"packageId": "aoba.deadmanswitch.ancientcorps", "name": "The Dead Man's Switch - AncientCorps", "author": "AobaKuma", "workshop": 3469398006, "license": "none stated: ask the author", "publish": false},
   "dragoon": {"packageId": "aoba.deadmanswitch.mobiledragoon", "name": "The Dead Man's Switch - MobileDragoon", "author": "AobaKuma", "workshop": 3377130226, "license": "none stated: ask the author", "publish": false},
   "motorized": {"packageId": "aoba.deadmanswitch.motorized", "name": "The Dead Man's Switch - Motorized", "author": "AobaKuma", "workshop": 3288321439, "license": "none stated: ask the author", "publish": false},
-  "usac": {"packageId": "aoba.usac.core", "name": "Ascension Megacorp", "author": "AobaKuma, Prototype-Alpha, Cephalopod, Liquid, HBD, PolandBall", "workshop": 3678583415, "license": "none stated: ask the author", "publish": false}
+  "usac": {"packageId": "aoba.usac.core", "name": "Ascension Megacorp", "author": "AobaKuma, Prototype-Alpha, Cephalopod, Liquid, HBD, PolandBall", "workshop": 3678583415, "license": "none stated: ask the author", "publish": false},
+  "vehicles": {"packageId": "smashphil.vehicleframework", "name": "Vehicle Framework", "author": "Smash Phil", "workshop": 3014915404, "license": "MIT", "publish": true},
+  "cameraplus": {"packageId": "brrainz.cameraplus", "name": "Camera+", "author": "Andreas Pardeike", "workshop": 867467808, "license": "MIT", "publish": true},
+  "archotechplus": {"packageId": "mlie.archotechplus", "name": "Archotech+ (Continued)", "author": "Biscuit, Mlie", "workshop": 2270493883, "license": "MIT", "publish": true}
 }
