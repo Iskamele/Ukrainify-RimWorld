@@ -167,6 +167,48 @@ namespace Ukrainify
         }
 
         /// <summary>
+        /// Block Unwanted Minutiae: each of its filters, made of our text, must catch that text with words
+        /// in place of the placeholders; three real messages go through the game (caught, caught, shown).
+        /// </summary>
+        internal static void Filters()
+        {
+            var helper = HarmonyLib.AccessTools.TypeByName("BlockUnwantedMinutiae.Patches.GenericMessagePatchHelper");
+            if (helper == null) return;
+            var type = HarmonyLib.AccessTools.TypeByName("BlockUnwantedMinutiae.BUMSettings");
+            foreach (var kind in new[] { "GenericMessageLabels", "GenericLetterLabels" })
+            {
+                var labels = (System.Collections.Generic.IReadOnlyList<string>)HarmonyLib.AccessTools.Property(type, kind).GetValue(null);
+                var missed = new System.Collections.Generic.List<string>();
+                foreach (var label in labels)
+                {
+                    string raw = label.Translate();
+                    var shown = System.Text.RegularExpressions.Regex.Replace(raw, @"\{lookup: \{[^{}]*\}; Case; \d+\}|\{[^{}]*\}", "слово");
+                    var comparer = (System.Text.RegularExpressions.Regex)HarmonyLib.AccessTools.Method(helper, "CreateComparer").Invoke(null, new object[] { raw });
+                    if (!comparer.IsMatch(shown)) missed.Add($"{label}: {raw}");
+                }
+                Log.Message($"[Ukrainify] VERIFY filters {kind}: {labels.Count}, missed {missed.Count}: {string.Join(" / ", missed.Take(10))}");
+            }
+            var settings = HarmonyLib.Traverse.Create(HarmonyLib.AccessTools.Field("BlockUnwantedMinutiae.BUMMod:Instance").GetValue(null)).Field("Settings");
+            var active = settings.Field("activeMessagePatches");
+            var tainted = settings.Field("TaintedMessagePatch");
+            var (oldActive, oldTainted) = (active.GetValue(), tainted.GetValue());
+            var reset = HarmonyLib.AccessTools.Method(helper, "ResetPatches");
+            active.SetValue(new System.Collections.Generic.List<string> { "MessageConditionCauserDespawned" });
+            tainted.SetValue(true);
+            reset.Invoke(null, null);
+            foreach (var text in new string[] { "MessageConditionCauserDespawned".Translate("генератор"), "MessageDeterioratedAway".Translate("штани (погана 50% З)"), "MessageDeterioratedAway".Translate("штани (погана 50%)") })
+            {
+                Messages.Message(text, LookTargets.Invalid, RimWorld.MessageTypeDefOf.SilentInput, false);
+                var live = HarmonyLib.Traverse.Create(typeof(Messages)).Field("liveMessages").GetValue<System.Collections.Generic.List<Message>>();
+                Log.Message($"[Ukrainify] VERIFY filter live «{text}» shown={live.Any(m => string.Equals(m.text, text, System.StringComparison.OrdinalIgnoreCase))}");
+            }
+            Messages.Clear();
+            active.SetValue(oldActive);
+            tainted.SetValue(oldTainted);
+            reset.Invoke(null, null);
+        }
+
+        /// <summary>
         /// Every text of a mod's set must be in the game: Keyed as it is, a def's text at its path; and
         /// what the mod still shows in English (new texts, texts made in its code) is counted.
         /// </summary>
@@ -259,8 +301,12 @@ namespace Ukrainify
     [HarmonyLib.HarmonyPriority(HarmonyLib.Priority.Last)]
     public static class VerifyMenu
     {
-        public static void Postfix() => Log.Message(
-            $"[Ukrainify] VERIFY firstLaunchDialog={Find.WindowStack.IsOpen<FirstLaunchDialog>()} done={UkrainifyMod.Settings.firstLaunchDone}");
+        public static void Postfix()
+        {
+            try { Verify.Filters(); }
+            catch (System.Exception e) { Log.Message("[Ukrainify] VERIFY filters failed: " + e); }
+            Log.Message($"[Ukrainify] VERIFY firstLaunchDialog={Find.WindowStack.IsOpen<FirstLaunchDialog>()} done={UkrainifyMod.Settings.firstLaunchDone}");
+        }
     }
 }
 #endif

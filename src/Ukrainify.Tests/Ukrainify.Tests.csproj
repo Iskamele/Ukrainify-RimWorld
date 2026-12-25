@@ -17,5 +17,6 @@
     <Compile Include="../Ukrainify/CapitalMark.cs" Link="CapitalMark.cs" />
     <Compile Include="../Ukrainify/SetCatalog.cs" Link="SetCatalog.cs" />
     <Compile Include="../Ukrainify/Believer.cs" Link="Believer.cs" />
+    <Compile Include="../Ukrainify/FilterText.cs" Link="FilterText.cs" />
   </ItemGroup>
 </Project>

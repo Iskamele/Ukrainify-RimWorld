@@ -26,7 +26,9 @@ namespace Ukrainify
         {
             Instance = this;
             settings = GetSettings<UkrainifySettings>();
-            new Harmony("iskamele.ukrainify").PatchAll();
+            var harmony = new Harmony("iskamele.ukrainify");
+            harmony.PatchAll();
+            BlockUnwantedMinutiaePatch.Apply(harmony);
         }
 
         public static string SetDir(string id) => Path.Combine(Instance.Content.RootDir, "Sets", id);
