@@ -18,6 +18,27 @@ class CheckStoryTest(unittest.TestCase):
             self.assertEqual(len(check.check_set({key: uk}, {key: row})[0]), wrong, def_type)
 
 
+class PlainFormatTest(unittest.TestCase):
+    def errors(self, key, en, uk):
+        return check.check_set({key: {'src': 'a', 'status': 'ai', 'uk': uk}}, {key: {'src': 'a', 'en': en, 'kind': 'text'}})[0]
+
+    def test_string_format_takes_only_numbers(self):
+        # string.Format throws on these, and a raid that throws starts again on every tick
+        for path in ('PawnsArrivalModeDef|EdgeWalkIn.textEnemy', 'PawnsArrivalModeDef|EdgeWalkIn.textFriendly',
+                     'Vehicles.AerialVehicleArrivalModeDef|EdgeDrop.textEnemy', 'MentalStateDef|Binging.baseInspectLine',
+                     'ThingDef|Beer.ingestible.ingestCommandString', 'StatDef|Mass.formatString',
+                     'IncidentDef|HerdMigration.letterText'):
+            key = 'core|def|' + path
+            self.assertEqual(len(self.errors(key, 'Some {0}', 'Загін {lookup: {0}; Case; 1}')), 1, key)
+            self.assertEqual(self.errors(key, 'Some {0}', 'Загін ({0})'), [], key)
+            self.assertEqual(len(self.errors(key, 'Some {0}', 'Загін {0} {')), 1, key)
+        self.assertEqual(len(self.errors('core|keyed|AlertHeatstrokeDesc', 'Some {0}', 'Є {lookup: {0}; Case; 1}')), 1)
+
+    def test_other_texts_keep_their_cases(self):
+        for key in ('core|def|PawnsArrivalModeDef|EdgeWalkIn.textWillArrive', 'core|keyed|DrinkThing'):
+            self.assertEqual(self.errors(key, 'Some {0}', 'Загін {lookup: {0}; Case; 1}'), [], key)
+
+
 class CheckRowTest(unittest.TestCase):
     def test_placeholder_mismatch(self):
         self.assertNotEqual(check.check_row('Drink {0}', 'Випити'), [])

@@ -44,7 +44,51 @@ namespace Ukrainify
             Log.Message($"[Ukrainify] VERIFY gender={lang.WordInfo.ResolveGender(beer?.label ?? "")}");
             Backstories();
             Generated();
+            PlainFormats();
             Log.Message($"[Ukrainify] VERIFY royalty={"RoyalTitleTooltipHasTitle".Translate()}");
+        }
+
+        /// <summary>
+        /// Texts the game puts through string.Format, which throws on {lookup: ...}: the letter of a raid,
+        /// made by the game for every way to arrive (a raid whose letter throws starts again on every tick),
+        /// and the lines of the same kind in the defs of all mods.
+        /// </summary>
+        private static void PlainFormats()
+        {
+            int letters = 0, lines = 0;
+            var bad = new System.Collections.Generic.List<string>();
+            var parms = new RimWorld.IncidentParms
+            {
+                faction = new RimWorld.Faction { def = RimWorld.FactionDefOf.Pirate, Name = "Ікла" },
+                raidStrategy = RimWorld.RaidStrategyDefOf.ImmediateAttack,
+            };
+            foreach (var (worker, friendly) in new (RimWorld.IncidentWorker, bool)[] { (new RimWorld.IncidentWorker_RaidEnemy(), false), (new RimWorld.IncidentWorker_RaidFriendly(), true) })
+            {
+                var letter = HarmonyLib.AccessTools.Method(worker.GetType(), "GetLetterText");
+                foreach (var mode in DefDatabase<RimWorld.PawnsArrivalModeDef>.AllDefsListForReading)
+                {
+                    if ((friendly ? mode.textFriendly : mode.textEnemy) == null) continue;
+                    parms.raidArrivalMode = mode;
+                    letters++;
+                    try
+                    {
+                        var text = (string)letter.Invoke(worker, new object[] { parms, new System.Collections.Generic.List<Pawn>() });
+                        if (mode.defName == "EdgeWalkIn") Log.Message($"[Ukrainify] VERIFY raid letter: {text.Replace("\n", "⏎")}");
+                    }
+                    catch (System.Exception e) { bad.Add($"{mode.defName} friendly={friendly}: {(e.InnerException ?? e).GetType().Name} {(e.InnerException ?? e).Message}"); }
+                }
+            }
+            void Line(Def def, string text)
+            {
+                if (text.NullOrEmpty()) return;
+                lines++;
+                try { string.Format(text, "а", "б"); }
+                catch (System.FormatException) { bad.Add($"{def.defName}: {text}"); }
+            }
+            foreach (var def in DefDatabase<MentalStateDef>.AllDefsListForReading) Line(def, def.baseInspectLine);
+            foreach (var def in DefDatabase<ThingDef>.AllDefsListForReading) Line(def, def.ingestible?.ingestCommandString);
+            foreach (var def in DefDatabase<RimWorld.StatDef>.AllDefsListForReading) Line(def, def.formatString);
+            Log.Message($"[Ukrainify] VERIFY plain formats: {letters} raid letters, {lines} lines, BAD {bad.Count}: {string.Join(" / ", bad.Take(10))}");
         }
 
         /// <summary>Sentences the game itself generates from our rule lists; art and books need a tale or a book.</summary>

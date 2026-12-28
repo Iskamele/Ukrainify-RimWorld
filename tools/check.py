@@ -147,6 +147,15 @@ def check_row(en, uk, kind='text'):
 STORY_TYPES = {'MemeDef', 'IdeoStoryPatternDef'}
 
 
+# the game (or a common mod) puts these through string.Format, which knows {0} and throws on
+# {lookup: ...} and {X_gender ? ...}; a raid whose letter throws starts again on every tick
+PLAIN_FORMAT = re.compile(
+    r'ArrivalModeDef\|.*\.text(?:Enemy|Friendly)$|\.baseInspectLine$|\.ingestCommandString$'
+    r'|\.formatString(?:Unfinalized)?$|\.discoverLetter(?:Label|Text)$|\|HerdMigration\.letter(?:Label|Text)$'
+    r'|\|keyed\|(?:AlertHeatstrokeDesc|AlertEmergingPitGateDesc)$')
+NUMBERED = re.compile(r'\{\d+(?::[^{}]*)?\}')
+
+
 def row_type(key):
     """the def type of a key, or '' """
     parts = key.split('|')
@@ -174,6 +183,8 @@ def check_set(texts, source):
             continue
         if row_type(base) in STORY_TYPES and CONDITIONAL.search(row['uk']):
             errors.append('%s: {X_gender ? } crashes the game in the story of a religion' % key)
+        if PLAIN_FORMAT.search(base) and re.search(r'[{}]', NUMBERED.sub('', row['uk'])):
+            errors.append('%s: only {0}, {1} here: string.Format throws on anything else in braces' % key)
         errors += ['%s: %s' % (key, p) for p in check_row(src['en'], row['uk'], src.get('kind', 'text'))]
         if src.get('kind') == 'label' and rw.needs_forms(base) and base + '=forms' not in texts:
             errors.append('%s: a label needs its forms (row %s=forms)' % (key, base))
